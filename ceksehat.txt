@@ -560,3 +560,8 @@ Kesimpulan untuk laporan EDA
 Kamu bisa menggunakan kesimpulan berikut:
 Berdasarkan visualisasi distribusi jumlah gejala aktif, sebagian besar kombinasi data memiliki sekitar 4–6 fitur aktif. Selain itu, terdapat peningkatan frekuensi pada kombinasi dengan 10 fitur aktif. Jumlah fitur aktif berkisar antara 3 hingga 17, dengan rata-rata sekitar 7,65 fitur. Hasil ini memberikan gambaran mengenai variasi jumlah fitur aktif pada dataset sebelum dilakukan tahap preprocessing.
 
+
+Tahap 3 – Preprocessing Dataset untuk proyek CekSehat.
+
+Preprocessing adalah proses membersihkan dan menyiapkan data agar bisa digunakan oleh model Machine Learning.
+
