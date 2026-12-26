@@ -25,9 +25,10 @@ def skrining():
     }
 
     return render_template(
-        "followup.html",
+        "index.html",
         keluhan=keluhan,
         pertanyaan=pertanyaan,
+        tahap="followup",
     )
 
 
