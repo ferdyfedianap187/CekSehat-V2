@@ -1,0 +1,562 @@
+Gambaran aplikasi
+
+Pengguna berinteraksi dengan chatbot dan menjelaskan gejala yang sedang dialami. Sistem kemudian menganalisis gejala tersebut berdasarkan pengetahuan medis dan dataset yang sudah disiapkan.
+
+Contoh alur penggunaannya:
+1. Pengguna memasukkan gejala
+
+"Saya mengalami demam, sakit kepala, dan nyeri otot."
+
+2. Chatbot melakukan skrining
+
+Menanyakan gejala tambahan, durasi, dan tingkat keparahan.
+
+3. AI melakukan analisis
+
+Mencocokkan pola gejala dengan pengetahuan atau model AI.
+
+4. Menampilkan hasil skrining
+
+Kemungkinan kondisi terkait, alasan, informasi, dan rekomendasi tindak lanjut.
+
+Catatan: aplikasi ini harus diposisikan sebagai alat skrining awal, bukan alat diagnosis atau pengganti dokter.
+
+Saya menyarankan:
+Komponen	Rencana
+Nama		CekSehat
+Jenis aplikasi	AI Chatbot
+Fokus		Skrining berdasarkan gejala
+Target penyakit	15–20 penyakit
+Input		Gejala pengguna
+Output		Hasil skrining terstruktur
+Bahasa		Indonesia
+Platform	Web Application
+
+
+Untuk kategori penyakit, kamu bisa mulai dengan contoh berikut:
+Kategori	Contoh penyakit
+Pernapasan	Influenza, asma, bronkitis
+Pencernaan	Gastritis, gastroenteritis
+Infeksi		Demam berdarah, malaria, tifoid
+Kulit		Dermatitis, eksim
+Metabolik	Diabetes tipe 2
+Lainnya		Migrain, anemia, hipertensi
+
+Daftar tersebut masih berupa kandidat. Pemilihan final perlu disesuaikan dengan ketersediaan data dan validasi sumber medis.
+
+Tentukan teknologi AI yang akan digunakan
+Ada beberapa pendekatan yang bisa digunakan.
+
+
+A. Rule-Based System
+
+Sistem menggunakan aturan IF-THEN untuk mencocokkan gejala dengan kondisi tertentu.
+
+Contoh: IF gejala A dan B terpenuhi THEN tampilkan kemungkinan kondisi X.
+
+B. Machine Learning
+
+Sistem dilatih menggunakan dataset gejala dan label penyakit. Model belajar mengenali pola dari data.
+
+Contoh algoritma:
+- Decision Tree
+- Random Forest
+- Naive Bayes
+- K-Nearest Neighbors
+
+C. NLP (Natural Language Processing)
+
+Digunakan agar chatbot memahami kalimat pengguna dalam bahasa sehari-hari.
+
+Contoh: "Kepala saya sakit dan badan terasa panas" dapat diubah menjadi representasi gejala yang dikenali sistem.
+
+Rekomendasi saya: gunakan kombinasi Machine Learning + NLP.
+
+Dengan begitu:
+- NLP membantu memahami input pengguna.
+- Machine Learning membantu melakukan klasifikasi berdasarkan pola gejala.
+- Chatbot mengelola percakapan dan pertanyaan lanjutan.
+
+4. Cari dan siapkan dataset
+Setelah ruang lingkup jelas, langkah berikutnya adalah mencari dataset.
+
+Beberapa sumber yang bisa kamu eksplorasi:
+Sumber	Kegunaan
+Kaggle	Dataset gejala dan penyakit
+UCI 	Machine Learning Repository	Dataset penelitian machine learning
+WHO	Referensi informasi kesehatan
+MedlinePlus	Informasi penyakit dan gejala
+
+Teknologi yang bisa dipertimbangkan:
+Bagian		Teknologi
+Frontend	HTML, CSS, JavaScript
+Backend		Python Flask
+AI / ML		Scikit-learn
+Pengolahan data	Pandas, NumPy
+NLP		NLTK atau spaCy
+Database	MySQL
+Model		Random Forest / Naive Bayes
+
+Berdasarkan keputusan awal, kita sudah mempunyai empat fondasi:
+CekSehat – AI Health Symptom Checker
+Target penyakit		15–20 penyakit
+
+Metode AI		ML + NLP
+
+Platform		Flask + Python
+
+Model			Dilatih menggunakan dataset
+
+
+Tahap 1 — Analisis Kebutuhan Aplikasi (Requirement Analysis)
+Dalam pengembangan perangkat lunak, Requirement Analysis adalah proses menentukan apa yang harus dilakukan aplikasi, siapa yang akan menggunakannya, dan bagaimana sistem tersebut bekerja.
+
+1.1 identifikasi masalah
+sebelum membuat aplikasi, kita harus tau masalah apa yang ingin di selesaikan.
+
+Seseorang mengalami:
+- Demam.
+- Sakit kepala.
+- Nyeri otot.
+- Badan terasa lemas.
+Orang tersebut ingin mengetahui kemungkinan kondisi kesehatan yang berkaitan dengan gejala tersebut.
+
+Namun, ada beberapa permasalahan:
+- Pengguna belum mengetahui kemungkinan penyebab gejalanya.
+- Pengguna kesulitan memahami informasi kesehatan yang tersebar.
+- Pengguna tidak mengetahui informasi apa yang perlu disampaikan ketika berkonsultasi.
+- Pengecekan gejala secara manual membutuhkan pemahaman informasi medis.
+
+Rumusan masalah CekSehat:
+
+Bagaimana membangun aplikasi chatbot berbasis Artificial Intelligence yang dapat memahami input gejala pengguna menggunakan Natural Language Processing (NLP), kemudian menganalisis pola gejala menggunakan Machine Learning untuk memberikan informasi kemungkinan kondisi kesehatan secara terstruktur?
+
+1.2 Tujuan pengembangan aplikasi
+Aplikasi CekSehat memiliki beberapa tujuan:
+1. Membantu pengguna melakukan skrining awal berdasarkan gejala yang dialami.
+2. Mengembangkan chatbot yang dapat memahami input pengguna dalam bahasa Indonesia.
+3. Menerapkan algoritma Machine Learning untuk mengklasifikasikan pola gejala.
+4. Menghasilkan informasi skrining yang terstruktur.
+5. Memberikan informasi mengenai kemungkinan kondisi kesehatan dan langkah tindak lanjut yang sesuai.
+
+Penting: hasil aplikasi bukan diagnosis medis dan tidak boleh digunakan untuk menentukan pengobatan sendiri.
+
+1.3 Identifikasi pengguna
+Kita perlu menentukan siapa yang akan menggunakan aplikasi.
+
+Untuk proyek awal, saya menyarankan dua jenis pengguna.
+Pengguna	Hak akses
+User		Menggunakan chatbot dan melihat hasil skrining
+Admin		Mengelola data penyakit, gejala, dan informasi kesehatan
+
+Admin nantinya bisa menjadi fitur tambahan. Untuk MVP (Minimum Viable Product), kita bisa memprioritaskan pengguna terlebih dahulu.
+
+1.4 Analisis kebutuhan fungsional
+Kebutuhan fungsional adalah fitur atau tindakan yang harus bisa dilakukan oleh aplikasi.
+
+Berikut rancangan awal CekSehat.
+ID	Fitur	Penjelasan
+FR-01	Chatbot	Pengguna dapat berinteraksi dengan chatbot
+FR-02	Input gejala	Pengguna dapat menuliskan gejala
+FR-03	NLP	Sistem memahami dan mengekstrak gejala
+FR-04	Pertanyaan lanjutan	Sistem menanyakan informasi tambahan
+FR-05	Prediksi ML	Model menganalisis pola gejala
+FR-06	Hasil skrining	Menampilkan kemungkinan kondisi
+FR-07	Informasi penyakit	Menampilkan informasi kondisi terkait
+FR-08	Rekomendasi	Memberikan saran tindak lanjut yang aman
+FR-09	Riwayat	Menyimpan hasil skrining sebelumnya
+
+1.5 Analisis kebutuhan nonfungsional
+Kebutuhan nonfungsional adalah standar kualitas yang harus dipenuhi aplikasi.
+Aspek	Kebutuhan
+Usability	Mudah digunakan dan dipahami
+Performance	Respons chatbot relatif cepat
+Security	Melindungi data dan percakapan pengguna
+Reliability	Sistem menangani input yang tidak dikenali
+Compatibility	Dapat diakses melalui browser
+Accuracy	Performa model dievaluasi menggunakan data pengujian terpisah
+Safety	Menampilkan peringatan dan arahan medis yang sesuai
+
+Khusus aplikasi kesehatan, kita harus memiliki mekanisme penanganan tanda bahaya. Misalnya, jika pengguna melaporkan sesak napas berat atau nyeri dada berat, sistem harus mengutamakan arahan mencari pertolongan medis segera, bukan sekadar menampilkan prediksi penyakit.
+
+1.6 Batasan sistem
+Ini penting untuk menjaga proyek tetap realistis.
+
+Saya mengusulkan batasan berikut:
+- Aplikasi hanya mencakup 15–20 kondisi kesehatan yang sudah ditentukan.
+- Sistem menggunakan bahasa Indonesia.
+- Input gejala diberikan melalui chatbot berbasis teks.
+- Model Machine Learning dilatih menggunakan dataset yang telah melalui pemeriksaan kualitas.
+- NLP digunakan untuk mengidentifikasi gejala dari kalimat pengguna.
+- Hasil merupakan skrining awal, bukan diagnosis.
+- Sistem tidak memberikan resep atau dosis obat.
+- Sistem tidak menggantikan pemeriksaan tenaga medis.
+
+1.7 Gambaran alur kerja aplikasi
+Pengguna memasukkan gejala
+NLP Processing - Pembersihan teks dan ekstraksi gejala
+Symptom Validation - Memeriksa gejala dan informasi tambahan
+Machine Learning Model - Klasifikasi pola gejala
+Hasil Skrining - Informasi, keterbatasan hasil, dan tindak lanjut
+
+Spesifikasi karakteristik aplikasi:
+Karakteristik	Spesifikasi
+Platform	Website
+Backend	Python Flask
+AI	Machine Learning + NLP
+Jumlah kondisi	15–20
+Input	Chatbot bebas
+Bahasa	Indonesia
+Output	1 kemungkinan kondisi
+Dataset	Dataset gejala dan penyakit
+Model	Dilatih sendiri
+
+1.9 Detail mekanisme chatbot
+Sekarang kita perlu menentukan bagaimana chatbot bekerja dari awal sampai akhir.
+
+Saya mengusulkan empat proses utama.
+
+Proses 1 — Pengumpulan gejala
+
+Pengguna mengetikkan keluhan menggunakan bahasa sehari-hari.
+
+Contoh:
+Saya sudah tiga hari mengalami demam, kepala terasa sakit, badan lemas, dan terkadang mual.
+
+Proses 2 — Pemahaman bahasa (NLP)
+
+Sistem mengidentifikasi gejala dari kalimat tersebut.
+
+Contoh hasil ekstraksi:
+Teks pengguna	Gejala teridentifikasi
+Demam	Demam
+Kepala terasa sakit	Sakit kepala
+Badan lemas	Kelelahan
+Mual	Mual
+Tiga hari	Durasi 3 hari
+Sistem juga perlu mengenali negasi. Contohnya, "demam tetapi tidak batuk" tidak boleh dianggap sebagai dua gejala positif.
+
+Chatbot mengajukan pertanyaan tambahan apabila informasi belum mencukupi.
+
+Contohnya:
+- Apakah demam disertai menggigil?
+- Apakah terdapat nyeri pada bagian tubuh tertentu?
+- Apakah gejala semakin memburuk?
+- Apakah ada tanda bahaya yang memerlukan pertolongan segera?
+Pertanyaan harus dipilih berdasarkan kebutuhan informasi, bukan sekadar menanyakan semua gejala satu per satu.
+
+Proses 4 — Prediksi Machine Learning
+
+Data gejala yang sudah dikumpulkan dikonversi menjadi fitur yang dapat diproses model.
+
+Model kemudian melakukan klasifikasi berdasarkan pola yang dipelajari dari dataset.
+
+Hasilnya ditampilkan sebagai satu kemungkinan kondisi kesehatan.
+
+1.11 Kriteria keberhasilan aplikasi
+Agar proyek bisa dinilai secara akademik, kita perlu menentukan bagaimana keberhasilan aplikasi diukur.
+Pengujian	Target
+NLP	Mengenali variasi penulisan gejala
+Chatbot	Dapat melakukan percakapan lanjutan
+Machine Learning	Mampu mengklasifikasikan data pengujian
+Evaluasi model	Menggunakan Accuracy, Precision, Recall, F1-Score
+Website	Semua fitur utama dapat digunakan
+Safety	Mampu menangani tanda bahaya dan input di luar cakupan
+Kita tidak menetapkan target akurasi sembarangan seperti 95%. Nilai keberhasilan model harus diperoleh dari hasil eksperimen pada data yang tidak digunakan untuk melatih model.
+
+
+1.12 Dokumen kebutuhan sistem (SRS) — CekSehat
+Berikut rangkuman sementara dokumen spesifikasi proyek.
+Software Requirements Specification
+CekSehat
+Versi 1.0 — Draft kebutuhan sistem
+
+Deskripsi
+
+CekSehat merupakan aplikasi berbasis web yang menggunakan Natural Language Processing dan Machine Learning untuk melakukan skrining awal kondisi kesehatan berdasarkan gejala yang disampaikan pengguna melalui chatbot berbahasa Indonesia.
+
+Tujuan
+- Memahami gejala melalui input teks bebas.
+- Mengekstrak informasi gejala menggunakan NLP.
+- Mengklasifikasikan pola gejala menggunakan Machine Learning.
+- Menampilkan satu kemungkinan kondisi kesehatan.
+- Memberikan informasi dan arahan tindak lanjut.
+Teknologi
+- Python
+- Flask
+- Scikit-learn
+- Pandas dan NumPy
+- NLP
+- HTML, CSS, JavaScript
+- MySQL (jika diperlukan)
+Batasan
+- Cakupan 15–20 kondisi kesehatan.
+- Hanya menggunakan bahasa Indonesia.
+- Hasil bukan diagnosis medis.
+- Tidak memberikan resep atau dosis obat.
+- Tidak menggantikan konsultasi tenaga medis.
+
+Tahap 2 — Riset dan Pemilihan Dataset
+
+Saya ingin kita memberikan perhatian khusus pada dataset karena model Machine Learning yang bagus sangat bergantung pada kualitas data pelatihannya.
+
+Kita akan membahas:
+1. Apa itu dataset gejala dan penyakit?
+2. Bagaimana struktur dataset yang dibutuhkan?
+3. Apakah dataset harus memiliki banyak data?
+4. Di mana mendapatkan dataset untuk 15–20 penyakit?
+5. Bagaimana mengevaluasi kualitas dataset?
+6. Bagaimana menggabungkan beberapa dataset jika diperlukan?
+
+
+Bagus! Saya setuju dengan keputusan tersebut. Untuk proyek CekSehat, menggunakan dataset publik dari Kaggle dan sumber penelitian lainnya merupakan pilihan yang realistis.
+
+Kita tetap akan melatih model Machine Learning sendiri, bukan sekadar menggunakan model AI yang sudah jadi.
+
+Artinya, kita akan melakukan:
+
+Mengunduh dataset publik.
+
+Memeriksa isi dan kualitas dataset.
+
+Memilih data yang relevan dengan 15–20 penyakit.
+
+Membersihkan dan mengolah dataset.
+
+Melatih beberapa algoritma Machine Learning.
+
+Membandingkan hasil model.
+
+Mengintegrasikan model terbaik ke chatbot Flask.
+
+2.1 Mengenal dataset yang dibutuhkan
+Sebelum mencari dataset, kamu perlu memahami bentuk data yang akan digunakan.
+
+Untuk CekSehat, kita membutuhkan dua jenis data utama:
+
+A. Dataset gejala dan penyakit
+
+Digunakan untuk melatih model Machine Learning.
+
+Contoh struktur:
+Demam	Batuk	Sakit kepala	Mual	Penyakit
+1	1	1	0	Influenza
+1	0	1	1	Kondisi B
+0	0	1	0	Migrain
+1	1	0	0	Kondisi C
+Keterangan:
+- 1 berarti gejala ada.
+- 0 berarti gejala tidak ada.
+- Kolom penyakit merupakan target yang akan diprediksi model.
+
+B. Dataset pengetahuan penyakit
+
+Digunakan untuk memberikan informasi kepada chatbot setelah model menghasilkan prediksi.
+
+Contoh:
+Penyakit	Deskripsi	Gejala umum
+Influenza	Infeksi virus pernapasan	Demam, batuk, nyeri otot
+Migrain	Gangguan sakit kepala	Sakit kepala, mual
+Gastritis	Peradangan lapisan lambung	Nyeri ulu hati, mual
+Kedua dataset ini memiliki fungsi berbeda. Dataset pertama untuk pembelajaran model, sedangkan dataset kedua untuk menyusun informasi yang ditampilkan kepada pengguna.
+
+2.2 Rekomendasi dataset yang bisa digunakan
+Saya sudah menelusuri beberapa sumber yang relevan.
+
+
+1. Disease Prediction Using Machine Learning
+Rekomendasi utama
+- Sekitar 132 fitur gejala.
+- Memiliki label penyakit (prognosis).
+- Memiliki data training dan testing.
+- Cocok untuk eksperimen klasifikasi penyakit.
+Sumber: Kaggle, kaushil268.
+Buka dataset Kaggle
+
+
+
+2. Disease Symptom Description Dataset
+- Berisi hubungan penyakit dan gejala.
+- Terdapat informasi deskripsi penyakit.
+- Berguna untuk melengkapi basis pengetahuan chatbot.
+Buka dataset KaggleSumber dataset yang dirujuk dalam proyek penelitian klasifikasi gejala. 
+GitHub
+
+
+
+
+
+3. Columbia University Disease-Symptom Knowledge Base
+- Hubungan antara penyakit dan gejala.
+- Dapat menjadi referensi tambahan untuk pemetaan gejala.
+- Berguna untuk memperkaya informasi pengetahuan penyakit.
+Buka Disease-Symptom Knowledge BaseSumber yang digunakan dalam sejumlah proyek penelitian prediksi penyakit. 
+GitHub
+
+2.3 Dataset mana yang sebaiknya dipilih?
+Saya menyarankan kita tidak langsung menggunakan semua dataset.
+
+Untuk versi pertama CekSehat, gunakan rancangan berikut:
+Dataset	Fungsi
+Dataset 1	Melatih model Machine Learning
+Dataset 2	Melengkapi deskripsi penyakit dan gejala
+Dataset 3	Referensi tambahan untuk validasi pengetahuan
+Dataset pertama menjadi fondasi utama. Dataset kedua dan ketiga tidak otomatis digabung ke data training.
+
+Ada alasan penting: dataset dari Kaggle belum tentu merupakan rekam medis pasien sungguhan. Beberapa dataset menggunakan kombinasi gejala yang sudah disusun untuk keperluan klasifikasi. Bahkan penelitian yang menggunakan dataset sejenis mengingatkan adanya keterbatasan keterwakilan data. 
+PubMed Central (PMC)+1
+
+
+Jadi, kita harus memeriksa kualitasnya sebelum menganggap model yang dihasilkan dapat digunakan untuk skrining kesehatan nyata.
+
+2.4 Bagaimana dengan NLP?
+Ini bagian yang perlu kamu pahami sejak awal.
+
+Dataset utama yang saya rekomendasikan berbentuk tabel dengan fitur gejala, bukan kumpulan percakapan bahasa Indonesia.
+
+Contohnya, model mungkin mengenali fitur:
+fever = 1
+headache = 1
+nausea = 1
+cough = 0
+
+
+Namun, pengguna akan mengetik:
+Kepala saya pusing, badan panas, dan perut terasa mual.
+
+Artinya, kita membutuhkan proses penghubung antara kalimat pengguna dan fitur dataset.
+Gambaran integrasi NLP dan ML
+Input bahasa sehari-hari
+
+"Badan panas dan kepala pusing"
+
+NLP
+
+Ekstraksi dan normalisasi gejala
+
+Representasi fitur
+
+fever = 1, headache = 1
+
+Machine Learning
+
+Klasifikasi pola gejala
+
+Hasil skrining
+
+
+Untuk tahap awal, NLP bisa menggunakan normalisasi teks, kamus sinonim gejala, dan ekstraksi frasa. Kita kemudian mengembangkannya agar mampu memahami variasi kalimat, termasuk gejala yang disangkal pengguna.
+
+
+ini dataset Disease Prediction Using Machine Learning
+Saya sudah membuka dan memeriksa isi file archive.zip yang kamu unggah. Kabar baiknya, file berhasil dibaca dan berisi dua dataset CSV:
+- Training.csv
+- Testing.csv
+Sekarang kita bedah dataset ini seperti sedang melakukan penelitian Machine Learning.
+2.6 Pemeriksaan dataset CekSehat
+A. Struktur dataset
+Hasil pemeriksaan file
+Training.csv
+4.920
+Baris data
+
+
+Testing.csv
+42
+Baris data
+
+
+Jumlah fitur gejala
+132
+
+
+Label kondisi
+41
+
+
+
+Format data
+- Gejala menggunakan angka 0 dan 1.
+- Kolom target bernama prognosis.
+- 1 = gejala tercatat ada.
+- 0 = gejala tercatat tidak ada.
+
+Artinya, dataset ini menggunakan format tabular classification yang cukup mudah digunakan untuk algoritma seperti Decision Tree, Random Forest, dan Naive Bayes.
+
+Tabular classification (klasifikasi data tabular) adalah tugas machine learning untuk memprediksi kategori atau kelas tertentu dari data yang tersusun rapi dalam bentuk tabel (baris dan kolom), seperti file Excel atau CSV.
+
+Tahap 2 — Eksplorasi Dataset (Exploratory Data Analysis)
+2.10 Memahami isi dataset secara menyeluruh
+Saya sudah memeriksa ulang kedua file CSV dari ZIP yang kamu unggah.
+
+Berikut hasil pemeriksaan aktualnya:
+Ringkasan dataset
+4.920
+Data Training
+
+
+42
+Data Testing
+
+
+132
+Fitur gejala
+
+
+41
+Label penyakit
+
+
+
+File yang tersedia
+- Training.csv: data untuk melatih model.
+- Testing.csv: data yang disediakan untuk pengujian.
+
+Ada beberapa temuan yang penting untuk penelitian kita:
+1. Training memiliki 4.920 baris dan 134 kolom, termasuk satu kolom kosong.
+2. Setelah kolom kosong dihapus, terdapat 132 fitur gejala dan satu kolom target prognosis.
+3. Terdapat 41 label penyakit.
+4. Tidak ditemukan nilai kosong setelah kolom kosong dibuang.
+5. Dari 4.920 baris training, hanya terdapat 304 kombinasi fitur dan label yang unik.
+6. Sebanyak 4.616 baris merupakan duplikasi.
+
+2.11 Mengenal fitur dan label
+Sebelum coding, pahami dua istilah ini.
+
+1. Features (fitur)
+
+Fitur adalah informasi yang digunakan model untuk membuat prediksi.
+
+Dalam CekSehat, fitur merupakan gejala seperti:
+- Demam (high_fever)
+- Batuk (cough)
+- Sakit kepala (headache)
+- Mual (nausea)
+- Nyeri sendi (joint_pain)
+
+Target / Label
+
+Target merupakan hasil yang ingin diprediksi oleh model.
+
+Dalam dataset kita, target bernama:
+prognosis
+
+
+Contohnya adalah Influenza, Dengue, Migraine, dan sebagainya.
+
+Tahap	Pekerjaan	Status
+1	Analisis kebutuhan aplikasi	Selesai
+2	Eksplorasi dataset	Berjalan
+3	Preprocessing dataset	Belum
+4	Seleksi 20 kondisi kesehatan	Belum
+5	Pengembangan NLP	Belum
+6	Training model ML	Belum
+7	Evaluasi model	Belum
+8	Backend Flask	Belum
+9	Frontend chatbot	Belum
+10	Integrasi dan pengujian	Belum
+
+Kesimpulan untuk laporan EDA
+Kamu bisa menggunakan kesimpulan berikut:
+Berdasarkan visualisasi distribusi jumlah gejala aktif, sebagian besar kombinasi data memiliki sekitar 4–6 fitur aktif. Selain itu, terdapat peningkatan frekuensi pada kombinasi dengan 10 fitur aktif. Jumlah fitur aktif berkisar antara 3 hingga 17, dengan rata-rata sekitar 7,65 fitur. Hasil ini memberikan gambaran mengenai variasi jumlah fitur aktif pada dataset sebelum dilakukan tahap preprocessing.
+
