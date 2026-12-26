@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CekSehat - Chatbot Skrining</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            margin: 0;
+            padding: 30px 15px;
+        }
+
+        .chat-container {
+            max-width: 650px;
+            margin: auto;
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: #2563eb;
+            color: white;
+            padding: 20px;
+        }
+
+        .chat-body {
+            padding: 20px;
+            min-height: 350px;
+        }
+
+        .message {
+            padding: 13px 16px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            max-width: 85%;
+            line-height: 1.5;
+        }
+
+        .bot {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        .user {
+            background: #2563eb;
+            color: white;
+            margin-left: auto;
+        }
+
+        .answer-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 11px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            resize: vertical;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="chat-container">
+
+        <div class="chat-header">
+            <h2>CekSehat</h2>
+            <p>Asisten Skrining Kesehatan Awal</p>
+        </div>
+
+        <div class="chat-body" id="chatBody">
+            <div class="message bot">
+                Halo! Selamat datang di CekSehat.
+                Ceritakan keluhan kesehatan yang sedang kamu alami.
+            </div>
+        </div>
+
+        <div style="padding: 20px;">
+            <form action="/skrining" method="POST">
+                <textarea name="keluhan" rows="3" placeholder="Tuliskan keluhan kamu..." required></textarea>
+
+                <button type="submit">Kirim Keluhan</button>
+            </form>
+        </div>
+
+    </div>
+
+</body>
+
+</html>

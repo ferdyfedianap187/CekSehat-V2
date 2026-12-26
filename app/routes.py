@@ -1,24 +1,21 @@
+from flask import Blueprint, render_template, request
 
-from flask import Flask, render_template, request
+from .followup_questions import followup_questions
+from .predict import predict_disease
+from .screening_validation import validate_symptoms
+from .symptom_mapping import detect_symptoms
 
-from symptom_mapping import detect_symptoms
-from followup_questions import followup_questions
-from screening_validation import validate_symptoms
-from predict import predict_disease
-
-
-app = Flask(__name__)
+main = Blueprint("main", __name__)
 
 
-@app.route("/")
+@main.route("/")
 def home():
     return render_template("index.html")
 
 
-@app.route("/skrining", methods=["POST"])
+@main.route("/skrining", methods=["POST"])
 def skrining():
     keluhan = request.form.get("keluhan", "").strip()
-
     gejala = detect_symptoms(keluhan)
 
     pertanyaan = {
@@ -30,14 +27,13 @@ def skrining():
     return render_template(
         "followup.html",
         keluhan=keluhan,
-        pertanyaan=pertanyaan
+        pertanyaan=pertanyaan,
     )
 
 
-@app.route("/proses-followup", methods=["POST"])
+@main.route("/proses-followup", methods=["POST"])
 def proses_followup():
     jawaban = request.form.to_dict()
-
     jawaban.pop("keluhan", None)
 
     gejala_akhir = [
@@ -46,19 +42,11 @@ def proses_followup():
     ]
 
     valid, pesan = validate_symptoms(gejala_akhir)
-
-    if valid:
-        hasil = predict_disease(gejala_akhir)
-    else:
-        hasil = None
+    hasil = predict_disease(gejala_akhir) if valid else None
 
     return render_template(
         "result.html",
         gejala=gejala_akhir,
         pesan=pesan,
-        hasil=hasil
+        hasil=hasil,
     )
-
-
-if __name__ == "__main__":
-    app.run(debug=True)
