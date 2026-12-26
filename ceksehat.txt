@@ -565,3 +565,7 @@ Tahap 3 – Preprocessing Dataset untuk proyek CekSehat.
 
 Preprocessing adalah proses membersihkan dan menyiapkan data agar bisa digunakan oleh model Machine Learning.
 
+Training model Machine Learning
+Kita mulai dengan algoritma Random Forest Classifier. Algoritma ini cocok dijadikan model awal untuk klasifikasi penyakit berdasarkan fitur gejala.
+
+
