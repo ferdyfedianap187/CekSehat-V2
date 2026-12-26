@@ -11,8 +11,8 @@
     <h1>Selamat Datang di CekSehat</h1>
     <p>Asisten skrining kesehatan awal berdasarkan gejala.</p>
 
-    <form>
-        <textarea placeholder="Ceritakan keluhan yang kamu alami..."></textarea>
+    <form action="/skrining" method="POST">
+        <textarea name="keluhan" placeholder="Ceritakan keluhan yang kamu alami..." required></textarea>
         <br><br>
         <button type="submit">Mulai Skrining</button>
     </form>
