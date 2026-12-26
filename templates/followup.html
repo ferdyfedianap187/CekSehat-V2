@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pertanyaan Lanjutan - CekSehat</title>
+</head>
+
+<body>
+    <h1>Pertanyaan Lanjutan</h1>
+    <p>Jawab pertanyaan berikut untuk membantu proses skrining.</p>
+
+    <form action="/proses-followup" method="POST">
+        <input type="hidden" name="keluhan" value="{{ keluhan }}">
+
+        {% for item, teks in pertanyaan.items() %}
+        <p>{{ teks }}</p>
+
+        <label>
+            <input type="radio" name="{{ item }}" value="ya" required>
+            Ya
+        </label>
+
+        <label>
+            <input type="radio" name="{{ item }}" value="tidak" required>
+            Tidak
+        </label>
+        {% endfor %}
+
+        <br><br>
+        <button type="submit">Kirim Jawaban</button>
+    </form>
+</body>
+
+</html>
