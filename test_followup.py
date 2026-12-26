@@ -1,6 +1,8 @@
 
 from symptom_mapping import detect_symptoms
 from followup_questions import followup_questions
+from predict import predict_disease
+from screening_validation import validate_symptoms
 
 # 1. Menerima keluhan pengguna
 teks = input("Ceritakan keluhan kamu: ")
@@ -37,5 +39,15 @@ gejala_akhir = [
 print("\n===== HASIL SKRINING AWAL =====")
 print("Jawaban pengguna:", jawaban)
 print("Gejala terkonfirmasi:", gejala_akhir)
+
+valid, pesan = validate_symptoms(gejala_akhir)
+
+print("\nStatus skrining:", pesan)
+
+if valid:
+    hasil = predict_disease(gejala_akhir)
+    print("Kemungkinan kondisi berdasarkan model:", hasil)
+else:
+    print("Prediksi belum dapat ditampilkan.")
 
 # Saya demam tinggi, batuk, dan merasa mual
