@@ -1,39 +1,629 @@
+/* CekSehat interactive enhancements — progressive, CSP-safe, Flask-friendly */
 (function () {
-    "use strict";
-    var body = document.getElementById("chatBody");
-    if (body) {
-        var forms = body.querySelectorAll("form");
-        if (forms.length) { forms[forms.length - 1].scrollIntoView({ block: "nearest" }); }
+  "use strict";
+
+  var prefersReducedMotion =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------------- Toast Notification ---------------- */
+  var toastTimer = null;
+  function showToast(message, type) {
+    if (!message) return;
+    var el = document.getElementById("csToast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "csToast";
+      el.className = "cs-toast";
+      el.setAttribute("role", "status");
+      el.setAttribute("aria-live", "polite");
+      document.body.appendChild(el);
     }
-    // "Tidak ada satu pun" tidak boleh dicentang bersama tanda bahaya lain
-    var checks = Array.prototype.slice.call(document.querySelectorAll('input[name="bahaya"]'));
-    function validate() {
-        if (!checks.length) { return; }
-        var any = checks.some(function (c) { return c.checked; });
-        checks[0].setCustomValidity(any ? "" : "Pilih minimal satu, atau 'Tidak ada satu pun'.");
+    el.textContent = message;
+    el.className = "cs-toast is-visible" + (type ? " is-" + type : "");
+    if (toastTimer) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () {
+      el.classList.remove("is-visible");
+    }, 3200);
+  }
+
+  /* ---------------- Mobile Navigation ---------------- */
+  function initMobileNav() {
+    var toggle = document.querySelector(".nav-toggle");
+    var nav = document.getElementById("siteNav");
+    if (!toggle || !nav) return;
+
+    function setOpen(open) {
+      nav.classList.toggle("open", open);
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      toggle.setAttribute("aria-label", open ? "Tutup menu" : "Buka menu");
     }
-    checks.forEach(function (box) {
-        box.addEventListener("change", function () {
-            if (box.checked) {
-                checks.forEach(function (other) {
-                    if (other !== box && (box.hasAttribute("data-exclusive") || other.hasAttribute("data-exclusive"))) {
-                        other.checked = false;
-                    }
-                });
+
+    toggle.addEventListener("click", function () {
+      setOpen(!nav.classList.contains("open"));
+    });
+
+    nav.addEventListener("click", function (e) {
+      if (e.target.closest("a")) setOpen(false);
+    });
+
+    document.addEventListener("click", function (e) {
+      if (nav.classList.contains("open") && !e.target.closest(".site-header")) {
+        setOpen(false);
+      }
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && nav.classList.contains("open")) {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+  }
+
+  /* ---------------- Complaint Composer ---------------- */
+  function initComposer() {
+    if (document.getElementById("chatApp")) return;
+    var textarea = document.getElementById("keluhan");
+    var counter = document.getElementById("charCount");
+    var chips = document.querySelectorAll(".example-chip[data-example]");
+    if (!textarea) return;
+
+    var maxChars = parseInt(textarea.getAttribute("maxlength") || "1000", 10);
+
+    function resize() {
+      textarea.style.height = "auto";
+      var next = Math.min(Math.max(textarea.scrollHeight, 112), 260);
+      textarea.style.height = next + "px";
+    }
+
+    function updateCounter() {
+      if (!counter) return;
+      var len = textarea.value.length;
+      counter.textContent = len + " / " + maxChars + " karakter";
+      counter.classList.toggle("is-warn", len >= maxChars * 0.85 && len < maxChars);
+      counter.classList.toggle("is-limit", len >= maxChars);
+    }
+
+    textarea.addEventListener("input", function () {
+      resize();
+      updateCounter();
+    });
+
+    chips.forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        var text = chip.getAttribute("data-example") || "";
+        textarea.value = text;
+        resize();
+        updateCounter();
+        textarea.focus();
+        chips.forEach(function (c) {
+          c.classList.toggle("is-selected", c === chip);
+        });
+        showToast("Contoh keluhan dimasukkan. Kamu bisa mengubahnya sesuai kondisi.");
+      });
+    });
+
+    resize();
+    updateCounter();
+  }
+
+  /* ---------------- Red Flags Checklist ---------------- */
+  function initRedFlags() {
+    var boxes = document.querySelectorAll('input[type="checkbox"][name="bahaya"]');
+    if (!boxes.length) return;
+    var exclusive = document.querySelector('input[type="checkbox"][name="bahaya"][data-exclusive]');
+
+    function syncCards() {
+      boxes.forEach(function (box) {
+        var card = box.closest(".check-card");
+        if (card) card.classList.toggle("is-checked", box.checked);
+      });
+    }
+
+    boxes.forEach(function (box) {
+      box.addEventListener("change", function () {
+        if (box === exclusive && box.checked) {
+          boxes.forEach(function (other) {
+            if (other !== exclusive) other.checked = false;
+          });
+        } else if (box !== exclusive && box.checked && exclusive) {
+          exclusive.checked = false;
+        }
+        syncCards();
+      });
+    });
+
+    var form = boxes[0].closest("form");
+    if (form) {
+      form.addEventListener("submit", function (e) {
+        var anyChecked = Array.prototype.some.call(boxes, function (b) {
+          return b.checked;
+        });
+        if (!anyChecked) {
+          e.preventDefault();
+          showToast("Pilih salah satu tanda bahaya atau pilih 'Tidak ada satu pun'.", "warn");
+          boxes[0].focus();
+        }
+      });
+    }
+
+    syncCards();
+  }
+
+  /* ---------------- Symptom Confirmation Cards ---------------- */
+  function initSymptomConfirmation() {
+    var rows = document.querySelectorAll(".symptom-row");
+    var countEl = document.getElementById("answeredCount");
+    var progressBar = document.getElementById("confirmProgressBar");
+    if (!rows.length) return;
+
+    function updateRowState(row) {
+      var checked = row.querySelector('input[type="radio"]:checked');
+      row.classList.remove("state-ya", "state-tidak", "state-tidak_yakin", "is-answered");
+      if (checked) {
+        row.classList.add("is-answered", "state-" + checked.value);
+      }
+      return Boolean(checked);
+    }
+
+    function updateSummary() {
+      var answered = 0;
+      rows.forEach(function (row) {
+        if (updateRowState(row)) answered += 1;
+      });
+      if (countEl) countEl.textContent = String(answered);
+      if (progressBar) {
+        var pct = Math.round((answered / rows.length) * 100);
+        progressBar.style.width = pct + "%";
+      }
+    }
+
+    rows.forEach(function (row) {
+      var radios = row.querySelectorAll('input[type="radio"]');
+      radios.forEach(function (radio) {
+        radio.addEventListener("change", function () {
+          updateSummary();
+          if (!prefersReducedMotion) {
+            row.classList.remove("just-picked");
+            void row.offsetWidth;
+            row.classList.add("just-picked");
+          }
+        });
+      });
+    });
+
+    updateSummary();
+  }
+
+  /* ---------------- Follow-up Question Radio Feedback ---------------- */
+  function initFollowupQuestion() {
+    var form = document.querySelector(".question-form");
+    if (!form) return;
+    var options = form.querySelectorAll('.next-question input[type="radio"][name="jawaban"]');
+    options.forEach(function (radio) {
+      radio.addEventListener("change", function () {
+        var card = form.querySelector(".next-question");
+        if (card) card.classList.add("has-selection");
+      });
+    });
+  }
+
+  /* ---------------- Form Loading & Double-Submit Guard ---------------- */
+  function initFormLoading() {
+    var forms = document.querySelectorAll("form[data-loading-text]");
+    forms.forEach(function (form) {
+      form.addEventListener("submit", function (e) {
+        if (e.defaultPrevented) return;
+        if (form.dataset.submitting === "true") {
+          e.preventDefault();
+          return;
+        }
+        var submitter = e.submitter || form.querySelector(".submit-button");
+        var isNoValidate = submitter && submitter.hasAttribute("formnovalidate");
+        if (!isNoValidate && typeof form.checkValidity === "function" && !form.checkValidity()) {
+          return;
+        }
+
+        form.dataset.submitting = "true";
+        form.classList.add("is-submitting");
+        form.setAttribute("aria-busy", "true");
+
+        if (submitter && submitter.classList.contains("submit-button")) {
+          var label = submitter.querySelector(".button-label") || submitter;
+          var loadingText = form.getAttribute("data-loading-text") || "Memproses…";
+          label.textContent = loadingText;
+          submitter.classList.add("is-loading");
+        }
+      });
+    });
+  }
+
+  /* ---------------- Print Action ---------------- */
+  function initPrintButton() {
+    var btns = document.querySelectorAll("[data-print]");
+    btns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        window.print();
+      });
+    });
+  }
+
+  /* ---------------- Subtle Scroll Reveal ---------------- */
+  function initScrollReveal() {
+    var items = document.querySelectorAll(".reveal");
+    if (!items.length) return;
+    if (prefersReducedMotion || typeof window.IntersectionObserver !== "function") {
+      items.forEach(function (el) {
+        el.classList.add("is-visible");
+      });
+      return;
+    }
+
+    var observer = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -24px 0px" }
+    );
+
+    items.forEach(function (el) {
+      observer.observe(el);
+    });
+  }
+
+  /* ---------------- ChatGPT/Gemini-Style Conversational App ---------------- */
+  function initChatApp() {
+    var app = document.getElementById("chatApp");
+    if (!app) return;
+
+    var chatUrl = app.getAttribute("data-chat-url");
+    var resetUrl = app.getAttribute("data-reset-url");
+    var resultUrl = app.getAttribute("data-result-url");
+    var csrf = app.getAttribute("data-csrf");
+    var messagesEl = document.getElementById("chatMessages");
+    var stageLabel = document.getElementById("chatStageLabel");
+    var form = document.getElementById("chatForm");
+    var input = document.getElementById("keluhan");
+    var sendBtn = document.getElementById("chatSendBtn");
+    var resetBtn = document.getElementById("chatResetBtn");
+    var busy = false;
+
+    function scrollToBottom() {
+      if (messagesEl) {
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+    }
+
+    function autoResize() {
+      if (!input) return;
+      input.style.height = "auto";
+      var next = Math.min(Math.max(input.scrollHeight, 46), 150);
+      input.style.height = next + "px";
+    }
+
+    function updateStageLabel(stage) {
+      app.setAttribute("data-stage", stage || "awal");
+      if (!stageLabel) return;
+      if (stage === "tanya") stageLabel.textContent = "Pertanyaan Lanjutan • Aktif";
+      else if (stage === "selesai") stageLabel.textContent = "Skrining Selesai";
+      else if (stage === "darurat") stageLabel.textContent = "Tanda Bahaya Terdeteksi";
+      else stageLabel.textContent = "Skrining Awal • Siap Membantu";
+    }
+
+    function el(tag, className, text) {
+      var node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined && text !== null) node.textContent = text;
+      return node;
+    }
+
+    function renderMessages(messages, stage) {
+      if (!messagesEl) return;
+      messagesEl.innerHTML = "";
+
+      messages.forEach(function (msg, idx) {
+        var isLast = idx === messages.length - 1;
+        if (msg.role === "user") {
+          var uRow = el("div", "chat-row is-user");
+          uRow.appendChild(el("div", "chat-msg-user", msg.text));
+          messagesEl.appendChild(uRow);
+          return;
+        }
+
+        var bRow = el("div", "chat-row is-bot");
+        var avatar = el("span", "chat-avatar", "CS");
+        avatar.setAttribute("aria-hidden", "true");
+        bRow.appendChild(avatar);
+
+        var bubble = el(
+          "div",
+          "chat-msg-bot" + (msg.kind === "emergency" ? " is-emergency" : "")
+        );
+
+        if (msg.kicker) {
+          bubble.appendChild(el("div", "chat-kicker", msg.kicker));
+        }
+        bubble.appendChild(el("p", "chat-text", msg.text));
+
+        if (msg.kind === "question" && isLast && stage === "tanya") {
+          var qr = el("div", "chat-quick-replies");
+          qr.setAttribute("data-qid", msg.qid || "");
+          [
+            { ans: "ya", label: "Ya, saya alami", cls: "quick-reply is-primary" },
+            { ans: "tidak", label: "Tidak", cls: "quick-reply" },
+            { ans: "tidak_yakin", label: "Tidak yakin", cls: "quick-reply" },
+          ].forEach(function (opt) {
+            var btn = el("button", opt.cls, opt.label);
+            btn.type = "button";
+            btn.setAttribute("data-answer", opt.ans);
+            qr.appendChild(btn);
+          });
+          bubble.appendChild(qr);
+        } else if (msg.kind === "emergency" && msg.emergency) {
+          var eBox = el("div", "chat-emergency-box");
+          eBox.setAttribute("role", "alert");
+          eBox.appendChild(
+            el(
+              "strong",
+              null,
+              "Tanda bahaya terdeteksi — segera cari pertolongan medis (119 / 112 / IGD terdekat)."
+            )
+          );
+          var ul = document.createElement("ul");
+          (msg.emergency.tanda || []).forEach(function (t) {
+            ul.appendChild(el("li", null, t));
+          });
+          eBox.appendChild(ul);
+          if (msg.emergency.jiwa) {
+            var jiwaP = el("p", null, "Hubungi ");
+            jiwaP.appendChild(el("strong", null, "119 lalu tekan 8"));
+            jiwaP.appendChild(document.createTextNode(" (Healing119, Kementerian Kesehatan)."));
+            eBox.appendChild(jiwaP);
+          }
+          var eActions = el("div", "chat-emergency-actions");
+          var a119 = el("a", "button button-small emergency-button", "Hubungi 119");
+          a119.href = "tel:119";
+          var a112 = el("a", "button button-small button-quiet", "Hubungi 112");
+          a112.href = "tel:112";
+          eActions.appendChild(a119);
+          eActions.appendChild(a112);
+          eBox.appendChild(eActions);
+          bubble.appendChild(eBox);
+        } else if (msg.kind === "result" && msg.result) {
+          var rBox = el("div", "chat-result-box");
+          var res = msg.result;
+          if (res.ok && res.utama) {
+            rBox.appendChild(el("div", "chat-result-title", res.utama.name));
+            rBox.appendChild(el("p", "chat-result-summary", res.utama.summary));
+            var adv = el(
+              "div",
+              "chat-result-advice" + (res.utama.care === "segera" ? " is-urgent" : "")
+            );
+            adv.appendChild(
+              el(
+                "strong",
+                null,
+                res.utama.care === "segera"
+                  ? "Sebaiknya periksa hari ini: "
+                  : "Saran tindak lanjut: "
+              )
+            );
+            adv.appendChild(document.createTextNode(res.utama.advice));
+            rBox.appendChild(adv);
+            if (res.cocok && res.cocok.length) {
+              var metaP = el("p", "chat-result-meta");
+              metaP.appendChild(el("strong", null, "Gejala cocok: "));
+              metaP.appendChild(document.createTextNode(res.cocok.join(", ")));
+              rBox.appendChild(metaP);
             }
-            validate();
+          } else {
+            rBox.appendChild(
+              el("div", "chat-result-title", "Skrining belum dapat memberikan hasil yang memadai")
+            );
+            rBox.appendChild(
+              el("p", "chat-result-summary", (res.alasan || []).join(" "))
+            );
+          }
+          rBox.appendChild(
+            el(
+              "p",
+              "chat-result-disclaimer",
+              "Informasi ini merupakan skrining awal, bukan diagnosis medis."
+            )
+          );
+          var rActions = el("div", "chat-result-actions");
+          var link = el("a", "button button-small", "Lihat ringkasan lengkap");
+          link.href = resultUrl;
+          var newBtn = el("button", "button button-small button-quiet", "Skrining baru");
+          newBtn.type = "button";
+          newBtn.setAttribute("data-reset-chat", "true");
+          rActions.appendChild(link);
+          rActions.appendChild(newBtn);
+          rBox.appendChild(rActions);
+          bubble.appendChild(rBox);
+        }
+
+        bRow.appendChild(bubble);
+        messagesEl.appendChild(bRow);
+      });
+
+      updateStageLabel(stage);
+      scrollToBottom();
+    }
+
+    function appendTyping(userPreview) {
+      if (!messagesEl) return;
+      if (userPreview) {
+        var uRow = el("div", "chat-row is-user");
+        uRow.appendChild(el("div", "chat-msg-user", userPreview));
+        messagesEl.appendChild(uRow);
+      }
+      var bRow = el("div", "chat-row is-bot is-typing");
+      var avatar = el("span", "chat-avatar", "CS");
+      avatar.setAttribute("aria-hidden", "true");
+      var bubble = el("div", "chat-msg-bot");
+      var dots = el("div", "chat-typing");
+      dots.appendChild(document.createElement("span"));
+      dots.appendChild(document.createElement("span"));
+      dots.appendChild(document.createElement("span"));
+      bubble.appendChild(dots);
+      bRow.appendChild(avatar);
+      bRow.appendChild(bubble);
+      messagesEl.appendChild(bRow);
+      scrollToBottom();
+    }
+
+    function setBusy(state) {
+      busy = state;
+      if (sendBtn) {
+        sendBtn.disabled = state;
+        sendBtn.textContent = state ? "..." : "Kirim";
+      }
+    }
+
+    function sendTurn(messageText, quickAnswer) {
+      if (busy) return;
+      var trimmed = (messageText || "").trim();
+      if (!trimmed && !quickAnswer) {
+        showToast("Ketik keluhan atau jawaban terlebih dahulu.", "warn");
+        if (input) input.focus();
+        return;
+      }
+
+      var preview = trimmed || {
+        ya: "Ya, saya alami",
+        tidak: "Tidak",
+        tidak_yakin: "Tidak yakin",
+      }[quickAnswer];
+
+      setBusy(true);
+      if (input && !quickAnswer) {
+        input.value = "";
+        autoResize();
+      }
+      appendTyping(preview);
+
+      fetch(chatUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrf,
+        },
+        body: JSON.stringify({
+          message: trimmed,
+          quick_answer: quickAnswer || null,
+        }),
+      })
+        .then(function (res) {
+          return res.json().then(function (data) {
+            return { ok: res.ok, data: data };
+          });
+        })
+        .then(function (resp) {
+          if (!resp.ok) {
+            showToast(resp.data.error || "Terjadi kendala saat memproses pesan.", "warn");
+            var typingRow = messagesEl.querySelector(".is-typing");
+            if (typingRow) typingRow.remove();
+            return;
+          }
+          renderMessages(resp.data.messages || [], resp.data.stage);
+        })
+        .catch(function () {
+          showToast("Koneksi terganggu. Silakan coba lagi.", "warn");
+          var typingRow = messagesEl.querySelector(".is-typing");
+          if (typingRow) typingRow.remove();
+        })
+        .finally(function () {
+          setBusy(false);
+          if (input) input.focus();
         });
-    });
-    validate();
-    // cegah kirim ganda
-    document.querySelectorAll("form").forEach(function (form) {
-        form.addEventListener("submit", function () {
-            window.setTimeout(function () {
-                form.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
-            }, 0);
+    }
+
+    function resetChat() {
+      if (busy) return;
+      setBusy(true);
+      fetch(resetUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrf,
+        },
+        body: "{}",
+      })
+        .then(function (res) {
+          return res.json();
+        })
+        .then(function (data) {
+          renderMessages(data.messages || [], data.stage || "awal");
+          if (input) {
+            input.value = "";
+            autoResize();
+            input.focus();
+          }
+          showToast("Sesi percakapan baru dimulai.");
+        })
+        .catch(function () {
+          showToast("Gagal memulai sesi baru.", "warn");
+        })
+        .finally(function () {
+          setBusy(false);
         });
-    });
-    window.addEventListener("pageshow", function () {
-        document.querySelectorAll("button").forEach(function (b) { b.disabled = false; });
-    });
+    }
+
+    if (form) {
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        sendTurn(input ? input.value : "", null);
+      });
+    }
+
+    if (input) {
+      input.addEventListener("input", autoResize);
+      input.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendTurn(input.value, null);
+        }
+      });
+      autoResize();
+    }
+
+    if (messagesEl) {
+      messagesEl.addEventListener("click", function (e) {
+        var qrBtn = e.target.closest(".quick-reply[data-answer]");
+        if (qrBtn) {
+          sendTurn("", qrBtn.getAttribute("data-answer"));
+          return;
+        }
+        var rstBtn = e.target.closest("[data-reset-chat]");
+        if (rstBtn) {
+          resetChat();
+        }
+      });
+    }
+
+    if (resetBtn) {
+      resetBtn.addEventListener("click", resetChat);
+    }
+
+    scrollToBottom();
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    initMobileNav();
+    initChatApp();
+    initComposer();
+    initRedFlags();
+    initSymptomConfirmation();
+    initFollowupQuestion();
+    initFormLoading();
+    initPrintButton();
+    initScrollReveal();
+  });
 })();

@@ -1,82 +1,299 @@
 {% extends "base.html" %}
-
 {% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
 {% macro choices(name, selected=None) %}
 <span class="answer-buttons">
-    {% for value, text in [("ya", "Ya"), ("tidak", "Tidak"), ("tidak_yakin", "Tidak yakin")] %}
-    <label class="answer-option"><input type="radio" name="{{ name }}" value="{{ value }}" required {% if selected == value %}checked{% endif %}> {{ text }}</label>
+    {% for value, text, icon in [("ya", "Ya, ada", "✓"), ("tidak", "Tidak ada", "✕"), ("tidak_yakin", "Belum yakin", "?")] %}
+    <label class="answer-option option-{{ value }}">
+        <input type="radio" name="{{ name }}" value="{{ value }}" required {% if selected == value %}checked{% endif %}>
+        <span><i class="option-icon" aria-hidden="true">{{ icon }}</i>{{ text }}</span>
+    </label>
     {% endfor %}
 </span>
 {% endmacro %}
-
+{% block title %}{% if tahap == 'awal' %}CekSehat — Asisten Skrining Kesehatan{% else %}Skrining — CekSehat{% endif %}{% endblock %}
 {% block content %}
-<div class="chat-body" id="chatBody" aria-live="polite">
-    {% if tahap == "awal" %}
-    <div class="message bot">
-        Halo! Selamat datang di CekSehat. Ceritakan keluhan yang sedang kamu alami dengan kalimat biasa.
-        Skrining ini hanya mencakup 20 kondisi, ditujukan untuk orang dewasa, dan tidak menyimpan datamu secara permanen.
-    </div>
-    {% if keluhan %}<div class="message user">{{ keluhan }}</div>{% endif %}
-    {% if galat %}<div class="message bot alert" role="alert">{{ galat }}</div>{% endif %}
-    {% else %}
-    <div class="message user">{{ keluhan }}</div>
-    <div class="message bot">Terima kasih sudah bercerita.{% for note in catatan %} {{ note }}{% endfor %}</div>
-    {% endif %}
-
-    {% if tahap == "bahaya" %}
-    <form class="message bot wide" action="{{ url_for('main.proses_followup') }}" method="POST">
-        {{ csrf() }}<input type="hidden" name="tahap" value="bahaya">
-        <fieldset>
-            <legend><strong>Sebelum lanjut, periksa tanda bahaya.</strong> Apakah saat ini kamu mengalami salah satu dari berikut? Centang semua yang sesuai.</legend>
-            {% for key, value in red_flags.items() %}
-            <label class="check"><input type="checkbox" name="bahaya" value="{{ key }}"> {{ value[0] }}</label>
-            {% endfor %}
-            <label class="check none"><input type="checkbox" name="bahaya" value="tidak_ada" data-exclusive> Tidak ada satu pun</label>
-        </fieldset>
-        <button type="submit">Lanjut</button>
-    </form>
-    {% elif tahap == "konfirmasi" %}
-    <form class="message bot wide" action="{{ url_for('main.proses_followup') }}" method="POST">
-        {{ csrf() }}<input type="hidden" name="tahap" value="konfirmasi">
-        <p><strong>Ini yang saya tangkap.</strong> Periksa dan perbaiki bila keliru.</p>
-        {% for item in detected %}
-        <fieldset class="row">
-            <legend>{{ item.label }}{% if item.status == "uncertain" %} <em>(belum pasti, mohon pilih)</em>{% endif %}</legend>
-            {{ choices("g_" ~ item.id, {"positive": "ya", "negative": "tidak"}.get(item.status)) }}
-        </fieldset>
-        {% endfor %}
-        <button type="submit">Konfirmasi</button>
-    </form>
-    {% elif tahap == "tanya" %}
-    {% for item in history %}
-    <div class="message bot">{{ item.tanya }}</div>
-    <div class="message user">{{ "Ya" if item.jawab == true else ("Tidak" if item.jawab == false else "Tidak yakin") }}</div>
-    {% endfor %}
-    <form class="message bot wide" action="{{ url_for('main.proses_followup') }}" method="POST">
-        {{ csrf() }}<input type="hidden" name="tahap" value="tanya"><input type="hidden" name="qid" value="{{ qid }}">
-        <fieldset class="row">
-            <legend>{{ pertanyaan }} <small>(pertanyaan {{ nomor }}, maksimal {{ maksimum }})</small></legend>
-            {{ choices("jawaban") }}
-        </fieldset>
-        <div class="actions">
-            <button type="submit" name="aksi" value="jawab">Kirim Jawaban</button>
-            <button type="submit" name="aksi" value="kembali" formnovalidate class="secondary">Ubah jawaban sebelumnya</button>
-            <button type="submit" name="aksi" value="selesai" formnovalidate class="secondary">Lihat hasil sekarang</button>
-        </div>
-    </form>
-    {% endif %}
-</div>
-
 {% if tahap == "awal" %}
-<form class="composer" action="{{ url_for('main.skrining') }}" method="POST">
-    {{ csrf() }}
-    <label for="keluhan" class="sr-only">Keluhan kamu</label>
-    <textarea id="keluhan" name="keluhan" rows="3" maxlength="{{ max_chars }}" placeholder="Contoh: Saya demam dan batuk sejak kemarin, tapi tidak muntah" required></textarea>
-    <button type="submit">Kirim Keluhan</button>
-</form>
+<section class="chat-workspace" aria-label="Asisten Skrining CekSehat">
+    <div class="chat-shell" id="chatApp"
+         data-chat-url="{{ url_for('main.api_chat') }}"
+         data-reset-url="{{ url_for('main.api_chat_reset') }}"
+         data-result-url="{{ url_for('main.hasil') }}"
+         data-csrf="{{ csrf_token() }}"
+         data-stage="{{ chat_stage|default('awal') }}">
+
+        <div class="chat-shell-head">
+            <div class="chat-head-left">
+                <span class="chat-status-dot" aria-hidden="true"></span>
+                <strong>Asisten Skrining CekSehat</strong>
+            </div>
+            <div class="chat-head-right">
+                <span class="chat-stage-label" id="chatStageLabel">
+                    {% if chat_stage == 'tanya' %}Pertanyaan Lanjutan • Aktif
+                    {% elif chat_stage == 'selesai' %}Skrining Selesai
+                    {% else %}Skrining Awal • Siap Membantu{% endif %}
+                </span>
+                <button type="button" class="chat-reset-btn" id="chatResetBtn" title="Mulai percakapan baru">Sesi Baru</button>
+            </div>
+        </div>
+
+        <div class="chat-scroll" id="chatMessages" role="log" aria-live="polite" aria-label="Riwayat percakapan">
+            {% for msg in chat_messages %}
+                {% if msg.role == "user" %}
+                <div class="chat-row is-user">
+                    <div class="chat-msg-user">{{ msg.text }}</div>
+                </div>
+                {% else %}
+                <div class="chat-row is-bot">
+                    <span class="chat-avatar" aria-hidden="true">CS</span>
+                    <div class="chat-msg-bot{% if msg.kind == 'emergency' %} is-emergency{% endif %}">
+                        {% if msg.kicker %}
+                        <div class="chat-kicker">{{ msg.kicker }}</div>
+                        {% endif %}
+                        <p class="chat-text">{{ msg.text }}</p>
+                        {% if msg.kind == "question" and loop.last and chat_stage == "tanya" %}
+                        <div class="chat-quick-replies" data-qid="{{ msg.qid }}">
+                            <button type="button" class="quick-reply is-primary" data-answer="ya">Ya, saya alami</button>
+                            <button type="button" class="quick-reply" data-answer="tidak">Tidak</button>
+                            <button type="button" class="quick-reply" data-answer="tidak_yakin">Tidak yakin</button>
+                        </div>
+                        {% elif msg.kind == "emergency" and msg.emergency %}
+                        <div class="chat-emergency-box" role="alert">
+                            <strong>Tanda bahaya terdeteksi — segera cari pertolongan medis (119 / 112 / IGD terdekat).</strong>
+                            <ul>
+                                {% for t in msg.emergency.tanda %}<li>{{ t }}</li>{% endfor %}
+                            </ul>
+                            {% if msg.emergency.jiwa %}
+                            <p>Hubungi <strong>119 lalu tekan 8</strong> (Healing119, Kementerian Kesehatan).</p>
+                            {% endif %}
+                            <div class="chat-emergency-actions">
+                                <a class="button button-small emergency-button" href="tel:119">Hubungi 119</a>
+                                <a class="button button-small button-quiet" href="tel:112">Hubungi 112</a>
+                            </div>
+                        </div>
+                        {% elif msg.kind == "result" and msg.result %}
+                        <div class="chat-result-box">
+                            {% if msg.result.ok %}
+                            <div class="chat-result-title">{{ msg.result.utama.name }}</div>
+                            <p class="chat-result-summary">{{ msg.result.utama.summary }}</p>
+                            <div class="chat-result-advice {% if msg.result.utama.care == 'segera' %}is-urgent{% endif %}">
+                                <strong>{% if msg.result.utama.care == 'segera' %}Sebaiknya periksa hari ini:{% else %}Saran tindak lanjut:{% endif %}</strong>
+                                {{ msg.result.utama.advice }}
+                            </div>
+                            {% if msg.result.cocok %}
+                            <p class="chat-result-meta"><strong>Gejala cocok:</strong> {{ msg.result.cocok|join(', ') }}</p>
+                            {% endif %}
+                            {% else %}
+                            <div class="chat-result-title">Skrining belum dapat memberikan hasil yang memadai</div>
+                            <p class="chat-result-summary">{{ msg.result.alasan|join(' ') }}</p>
+                            {% endif %}
+                            <p class="chat-result-disclaimer">Informasi ini merupakan skrining awal, bukan diagnosis medis.</p>
+                            <div class="chat-result-actions">
+                                <a class="button button-small" href="{{ url_for('main.hasil') }}">Lihat ringkasan lengkap</a>
+                                <button type="button" class="button button-small button-quiet" data-reset-chat>Skrining baru</button>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+            {% endfor %}
+            {% if keluhan %}
+            <div class="chat-row is-user">
+                <div class="chat-msg-user">{{ keluhan }}</div>
+            </div>
+            {% endif %}
+            {% if galat %}
+            <div class="chat-row is-bot">
+                <span class="chat-avatar" aria-hidden="true">CS</span>
+                <div class="chat-msg-bot" role="alert">
+                    <p class="chat-text">{{ galat }}</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <form class="chat-input-bar" id="chatForm" action="{{ url_for('main.skrining') }}" method="POST">
+            {{ csrf() }}
+            <label class="sr-only" for="keluhan">Ketik keluhan atau jawaban Anda</label>
+            <textarea id="keluhan" name="keluhan" rows="1" maxlength="{{ max_chars }}"
+                      placeholder="Ketik keluhan (misal: saya demam, batuk, tapi tidak flu)..." required></textarea>
+            <button class="chat-send-btn" id="chatSendBtn" type="submit">Kirim</button>
+        </form>
+    </div>
+    <p class="chat-footer-note">CekSehat mencakup 20 kondisi untuk orang dewasa · Bukan pengganti dokter · Darurat hubungi <strong>119</strong> / <strong>112</strong></p>
+</section>
 {% else %}
-<form class="composer" action="{{ url_for('main.ulang') }}" method="POST">
-    {{ csrf() }}<button type="submit" class="secondary">Hapus data dan mulai lagi</button>
-</form>
+<section class="flow-shell">
+    <div class="flow-heading">
+        <a class="back-home" href="{{ url_for('main.home') }}">← Kembali ke beranda</a>
+        <span class="eyebrow">Skrining kesehatan awal</span>
+        <h1>Kita pahami keluhanmu <em>bersama.</em></h1>
+        <p>Jawab sesuai yang kamu rasakan. Memilih <strong>Belum yakin</strong> juga diperbolehkan.</p>
+    </div>
+
+    {% set stage_num = 1 if tahap == 'bahaya' else (2 if tahap == 'konfirmasi' else 3) %}
+    <div class="progress-wrap">
+        <div class="stepper" aria-label="Tahapan skrining">
+            <div class="stepper-item {% if stage_num == 1 %}is-active{% elif stage_num > 1 %}is-done{% endif %}">
+                <span class="stepper-num">{% if stage_num > 1 %}✓{% else %}1{% endif %}</span>
+                <span class="stepper-text">Keamanan</span>
+            </div>
+            <div class="stepper-line {% if stage_num > 1 %}is-done{% endif %}" aria-hidden="true"></div>
+            <div class="stepper-item {% if stage_num == 2 %}is-active{% elif stage_num > 2 %}is-done{% endif %}">
+                <span class="stepper-num">{% if stage_num > 2 %}✓{% else %}2{% endif %}</span>
+                <span class="stepper-text">Konfirmasi</span>
+            </div>
+            <div class="stepper-line {% if stage_num > 2 %}is-done{% endif %}" aria-hidden="true"></div>
+            <div class="stepper-item {% if stage_num == 3 %}is-active{% endif %}">
+                <span class="stepper-num">3</span>
+                <span class="stepper-text">Pertanyaan</span>
+            </div>
+        </div>
+        <div class="progress-label">
+            <span>Langkah {{ stage_num }} dari 3</span>
+            <span>{% if tahap == 'bahaya' %}Pemeriksaan keamanan{% elif tahap == 'konfirmasi' %}Konfirmasi gejala{% else %}Pertanyaan lanjutan{% endif %}</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuenow="{{ stage_num }}" aria-valuemin="1" aria-valuemax="3">
+            <span style="width: {{ stage_num * 33.333 }}%"></span>
+        </div>
+    </div>
+
+    <div class="screening-card flow-card">
+        <div class="screening-card-head">
+            <span class="bot-avatar" aria-hidden="true">✚</span>
+            <div><strong>CekSehat</strong><small>{% if tahap == 'bahaya' %}Tahap 1 · Pemeriksaan tanda bahaya{% elif tahap == 'konfirmasi' %}Tahap 2 · Konfirmasi gejala{% else %}Tahap 3 · Pertanyaan adaptif{% endif %}</small></div>
+            <span class="secure-tag"><span class="secure-dot" aria-hidden="true"></span> Aktif</span>
+        </div>
+
+        <div class="chat-body" id="chatBody">
+            <div class="message user">
+                <span class="msg-sender">Keluhanmu</span>
+                {{ keluhan }}
+            </div>
+            <div class="message bot">
+                <span class="msg-sender">CekSehat</span>
+                Terima kasih sudah bercerita.{% for note in catatan %} {{ note }}{% endfor %}
+            </div>
+
+            {% if tahap == "bahaya" %}
+            <form class="assessment-form" action="{{ url_for('main.proses_followup') }}" method="POST" data-loading-text="Memeriksa keamanan…">
+                {{ csrf() }}
+                <input type="hidden" name="tahap" value="bahaya">
+                <fieldset>
+                    <legend>
+                        <span class="question-kicker">Pemeriksaan keselamatan</span>
+                        <strong>Sebelum lanjut, kita periksa tanda bahaya terlebih dahulu. Apakah ada kondisi ini sekarang?</strong>
+                        <small>Pilih semua yang sesuai. Jika tidak ada, pilih opsi paling bawah.</small>
+                    </legend>
+                    <div class="check-grid">
+                        {% for key, value in red_flags.items() %}
+                        <label class="check-card">
+                            <input type="checkbox" name="bahaya" value="{{ key }}">
+                            <span class="check-visual" aria-hidden="true">✓</span>
+                            <span class="check-text">{{ value[0] }}</span>
+                        </label>
+                        {% endfor %}
+                        <label class="check-card none-card">
+                            <input type="checkbox" name="bahaya" value="tidak_ada" data-exclusive>
+                            <span class="check-visual" aria-hidden="true">✓</span>
+                            <span class="check-text">Tidak ada satu pun dari tanda di atas</span>
+                        </label>
+                    </div>
+                </fieldset>
+                <button class="button submit-button" type="submit">
+                    <span class="button-label">Lanjutkan ke konfirmasi</span>
+                    <span class="button-arrow" aria-hidden="true">→</span>
+                </button>
+            </form>
+
+            {% elif tahap == "konfirmasi" %}
+            <form class="assessment-form" action="{{ url_for('main.proses_followup') }}" method="POST" data-loading-text="Menyimpan gejala…">
+                {{ csrf() }}
+                <input type="hidden" name="tahap" value="konfirmasi">
+                <div class="question-kicker">Cocokkan dengan yang kamu rasakan</div>
+                <h2 class="form-title">Apakah gejala ini benar kamu alami?</h2>
+                <p class="form-hint">Periksa setiap kartu gejala di bawah ini. Kamu bisa mengubah jawaban sebelum melanjutkan.</p>
+
+                <div class="symptom-list">
+                    {% for item in detected %}
+                    <fieldset class="symptom-row">
+                        <legend>
+                            <span class="symptom-symbol" aria-hidden="true">✚</span>
+                            <span class="symptom-meta">
+                                <span class="symptom-name">{{ item.label }}</span>
+                                {% if item.status == "uncertain" %}
+                                <small class="status-note is-uncertain">Belum pasti terdeteksi — mohon pilih jawaban</small>
+                                {% elif item.status == "positive" %}
+                                <small class="status-note is-positive">Terdeteksi dari keluhanmu</small>
+                                {% elif item.status == "negative" %}
+                                <small class="status-note is-negative">Terdeteksi sebagai tidak dialami</small>
+                                {% endif %}
+                            </span>
+                        </legend>
+                        {{ choices("g_" ~ item.id, {"positive": "ya", "negative": "tidak"}.get(item.status)) }}
+                    </fieldset>
+                    {% endfor %}
+                </div>
+
+                <div class="answer-summary" aria-live="polite">
+                    <span class="summary-check" aria-hidden="true">✓</span>
+                    <div class="summary-copy">
+                        <span><strong id="answeredCount">0</strong> dari {{ detected|length }} gejala sudah dijawab</span>
+                        <div class="progress-track mini-track"><span id="confirmProgressBar" style="width: 0%"></span></div>
+                    </div>
+                </div>
+
+                <button class="button submit-button" type="submit">
+                    <span class="button-label">Konfirmasi gejala</span>
+                    <span class="button-arrow" aria-hidden="true">→</span>
+                </button>
+            </form>
+
+            {% elif tahap == "tanya" %}
+            {% if history %}
+            <div class="history-list" aria-label="Riwayat pertanyaan sebelumnya">
+                {% for item in history %}
+                <div class="history-item">
+                    <div class="message bot">{{ item.tanya }}</div>
+                    <div class="message user">{{ "Ya, ada" if item.jawab == true else ("Tidak ada" if item.jawab == false else "Belum yakin") }}</div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <form class="assessment-form question-form" action="{{ url_for('main.proses_followup') }}" method="POST" data-loading-text="Mencatat jawaban…">
+                {{ csrf() }}
+                <input type="hidden" name="tahap" value="tanya">
+                <input type="hidden" name="qid" value="{{ qid }}">
+                <div class="question-kicker">Pertanyaan {{ nomor }} <span>·</span> Maksimal {{ maksimum }} pertanyaan</div>
+                <fieldset class="next-question">
+                    <legend>{{ pertanyaan }}</legend>
+                    {{ choices("jawaban") }}
+                </fieldset>
+                <div class="question-progress">
+                    <div class="question-progress-head">
+                        <span>Progres pertanyaan lanjutan</span>
+                        <span>{{ nomor }} / {{ maksimum }}</span>
+                    </div>
+                    <div class="progress-track"><span style="width: {{ (nomor / maksimum * 100)|round|int }}%"></span></div>
+                </div>
+                <div class="actions">
+                    <button class="button submit-button" type="submit" name="aksi" value="jawab">
+                        <span class="button-label">Kirim jawaban</span>
+                        <span class="button-arrow" aria-hidden="true">→</span>
+                    </button>
+                    <button type="submit" name="aksi" value="kembali" formnovalidate class="button button-quiet">← Kembali</button>
+                    <button type="submit" name="aksi" value="selesai" formnovalidate class="text-link">Lihat hasil sekarang</button>
+                </div>
+            </form>
+            {% endif %}
+        </div>
+
+        <div class="flow-footnote">
+            <span aria-hidden="true">♧</span>
+            <span>Jawabanmu membantu memberi konteks; hasil skrining tetap bukan diagnosis medis.</span>
+        </div>
+    </div>
+</section>
 {% endif %}
 {% endblock %}

@@ -1,8 +1,9 @@
 import secrets
 
-from flask import Blueprint, abort, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, jsonify, redirect, render_template, request, session, url_for
 
 from . import MAX_COMPLAINT_CHARS, session_store
+from .chat_engine import handle_chat_turn, initial_chat_state
 from .diseases import BY_LABEL
 from .emergency import RED_FLAGS, SOURCES, check_evidence, check_text
 from .followup_questions import MAX_QUESTIONS, followup_questions, next_question
@@ -30,7 +31,7 @@ def inject_csrf():
 @main.before_request
 def check_csrf():
     if request.method == "POST":
-        sent = request.form.get("csrf_token", "")
+        sent = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token", "")
         if not sent or not secrets.compare_digest(sent.encode(), session.get("csrf", "").encode()):
             abort(400)
 
@@ -56,7 +57,63 @@ def emergency_page(flags):
 
 @main.route("/")
 def home():
-    return render_template("index.html", tahap="awal", keluhan="", galat=None)
+    state = current()
+    if not state or "chat_messages" not in state:
+        chat_state = initial_chat_state()
+    else:
+        chat_state = state
+    return render_template(
+        "index.html",
+        tahap="awal",
+        keluhan="",
+        galat=None,
+        chat_messages=chat_state["chat_messages"],
+        chat_stage=chat_state["stage"],
+    )
+
+
+@main.route("/api/chat", methods=["POST"])
+def api_chat():
+    payload = request.get_json(silent=True) or {}
+    message = (payload.get("message") or "").strip()
+    quick_answer = payload.get("quick_answer")
+
+    if len(message) > MAX_COMPLAINT_CHARS:
+        return jsonify({"error": f"Pesan terlalu panjang (maksimal {MAX_COMPLAINT_CHARS} karakter)."}), 400
+
+    state = current()
+    if not state or "chat_messages" not in state:
+        state = initial_chat_state()
+
+    outcome = handle_chat_turn(state, message, quick_answer=quick_answer)
+    if "error" in outcome:
+        return jsonify({"error": outcome["error"]}), 400
+
+    if outcome.get("emergency"):
+        session_store.delete(session.pop("sid", ""))
+        return jsonify({
+            "stage": "darurat",
+            "emergency": True,
+            "messages": state["chat_messages"],
+        })
+
+    store(state)
+    return jsonify({
+        "stage": state["stage"],
+        "emergency": False,
+        "messages": state["chat_messages"],
+    })
+
+
+@main.route("/api/chat/reset", methods=["POST"])
+def api_chat_reset():
+    session_store.delete(session.pop("sid", ""))
+    fresh = initial_chat_state()
+    store(fresh)
+    return jsonify({
+        "stage": fresh["stage"],
+        "messages": fresh["chat_messages"],
+    })
 
 
 @main.route("/skrining", methods=["GET"])

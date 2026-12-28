@@ -158,3 +158,51 @@ def test_reset_and_isolation(client):
     token(client)
     post(client, "/ulang", {})
     assert "Selamat datang" in html(client.get("/skrining", follow_redirects=True))
+
+
+def _chat_post(client, path, payload):
+    csrf = token(client)
+    return client.post(path, json=payload, headers={"X-CSRF-Token": csrf})
+
+
+def test_chat_api_continuous_flow_to_result(client):
+    res = _chat_post(client, "/api/chat", {"message": "saya ada jerawat bernanah dan komedo"})
+    assert res.status_code == 200
+    data = res.get_json()
+    assert data["stage"] == "tanya"
+    assert data["messages"][-1]["kind"] == "question"
+
+    # Jawab via teks bebas di kolom chat sampai selesai
+    while data["stage"] == "tanya":
+        res = _chat_post(client, "/api/chat", {"message": "tidak"})
+        assert res.status_code == 200
+        data = res.get_json()
+
+    assert data["stage"] == "selesai"
+    last = data["messages"][-1]
+    assert last["kind"] == "result"
+    assert last["result"]["ok"] is True
+    assert "Jerawat (acne)" in last["result"]["utama"]["name"]
+
+
+def test_chat_api_out_of_scope_and_reset(client):
+    res = _chat_post(client, "/api/chat", {"message": "siapa presiden indonesia sekarang?"})
+    assert res.status_code == 200
+    data = res.get_json()
+    assert data["stage"] == "awal"
+    assert "hanya memiliki pengetahuan tentang skrining kesehatan" in data["messages"][-1]["text"]
+
+    rst = _chat_post(client, "/api/chat/reset", {})
+    assert rst.status_code == 200
+    assert rst.get_json()["stage"] == "awal"
+    assert len(rst.get_json()["messages"]) == 1
+
+
+def test_chat_api_emergency_detection(client):
+    res = _chat_post(client, "/api/chat", {"message": "nyeri dada berat dan sesak"})
+    assert res.status_code == 200
+    data = res.get_json()
+    assert data["stage"] == "darurat"
+    assert data["emergency"] is True
+    assert data["messages"][-1]["kind"] == "emergency"
+

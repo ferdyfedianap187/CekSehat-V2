@@ -3,18 +3,35 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}CekSehat - Chatbot Skrining{% endblock %}</title>
+    <meta name="theme-color" content="#f6faf8">
+    <meta name="description" content="CekSehat membantu memahami keluhan kesehatan melalui skrining awal berbasis NLP dan Machine Learning yang mudah dan ramah.">
+    <title>{% block title %}CekSehat — teman memahami kesehatan{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
 <body>
-    <main class="chat-container">
-        <header class="chat-header">
-            <h1>CekSehat</h1>
-            <p>Asisten Skrining Kesehatan Awal — bukan diagnosis</p>
-        </header>
-        {% block content %}{% endblock %}
-        <footer class="footer">Gawat darurat? Jangan menunggu aplikasi: hubungi <strong>119</strong> atau <strong>112</strong>, atau langsung ke IGD terdekat.</footer>
-    </main>
+    <a class="skip-link" href="#main">Lewati ke konten</a>
+    <header class="site-header">
+        <div class="header-inner">
+            <a class="brand" href="{{ url_for('main.home') }}" aria-label="CekSehat, beranda">
+                <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 5v22M5 16h22"/></svg></span>
+                <span>Cek<span>Sehat</span><small>Teman skrining awal</small></span>
+            </a>
+        </div>
+    </header>
+    <main id="main" class="site-main">{% block content %}{% endblock %}</main>
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <a class="brand footer-brand" href="{{ url_for('main.home') }}">
+                <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 5v22M5 16h22"/></svg></span>
+                <span>Cek<span>Sehat</span><small>Informasi kesehatan yang lebih mudah dipahami.</small></span>
+            </a>
+            <p class="footer-emergency">Butuh bantuan darurat? Hubungi <strong>119</strong> atau <strong>112</strong>, atau segera ke IGD terdekat.</p>
+            <p class="footer-copy">© CekSehat · Skrining awal untuk membantu, bukan menggantikan tenaga kesehatan.</p>
+        </div>
+    </footer>
 </body>
 </html>

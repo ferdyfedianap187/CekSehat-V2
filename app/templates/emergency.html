@@ -1,20 +1,37 @@
 {% extends "base.html" %}
-{% block title %}Perlu pertolongan segera - CekSehat{% endblock %}
+{% block title %}Cari pertolongan segera — CekSehat{% endblock %}
 {% block content %}
-<div class="page">
-    <section class="emergency" role="alert">
-        <h2>Cari pertolongan sekarang</h2>
+<section class="emergency-shell">
+    <div class="emergency-card" role="alert">
+        <div class="emergency-mark" aria-hidden="true">!</div>
+        <span class="eyebrow">Keselamatanmu yang utama</span>
+        <h1>Cari pertolongan sekarang.</h1>
         {% if medis %}
-        <p>Keluhanmu mengandung tanda yang dapat berbahaya. <strong>Segera ke IGD terdekat atau hubungi 119 / 112.</strong> Jangan mengemudi sendiri; minta orang lain mendampingi.</p>
+        <p class="emergency-lead">Keluhanmu menunjukkan tanda yang dapat berbahaya. <strong>Segera ke IGD terdekat atau hubungi 119 / 112.</strong> Jangan mengemudi sendiri; minta orang lain mendampingimu.</p>
         {% endif %}
         {% if jiwa %}
-        <p>Terima kasih sudah mengatakannya. Kamu tidak harus menghadapi ini sendirian. <strong>Hubungi 119 lalu tekan 8</strong> (Healing119, Kementerian Kesehatan), dan minta orang yang kamu percaya menemanimu sekarang. Bila kamu dalam bahaya saat ini, hubungi 119 atau 112, atau pergi ke IGD.</p>
+        <p class="emergency-lead">Terima kasih sudah mengatakannya. Kamu tidak harus menghadapi ini sendirian. <strong>Hubungi 119 lalu tekan 8</strong> (Healing119, Kementerian Kesehatan), dan minta orang yang kamu percaya menemanimu sekarang. Bila kamu dalam bahaya saat ini, hubungi 119 atau 112, atau pergi ke IGD.</p>
         {% endif %}
-        <p>Tanda yang terdeteksi atau kamu pilih:</p>
-        <ul>{% for item in tanda %}<li>{{ item }}</li>{% endfor %}</ul>
-        <p>Skrining dihentikan. CekSehat tidak memberikan dugaan penyakit untuk kondisi seperti ini.</p>
-    </section>
-    <p class="muted">Bila terdeteksi keliru, kamu dapat <a href="{{ url_for('main.home') }}">menulis ulang keluhan</a>. Bila ragu, tetap periksakan diri.</p>
-    <p class="muted">Rujukan: {% for name, url in sumber %}<a href="{{ url }}" rel="noopener noreferrer" target="_blank">{{ name }}</a>{% if not loop.last %}; {% endif %}{% endfor %}</p>
-</div>
+        <div class="emergency-signs">
+            <h2>Tanda bahaya yang terdeteksi atau kamu pilih</h2>
+            <ul>
+                {% for item in tanda %}
+                <li><span aria-hidden="true">!</span><span>{{ item }}</span></li>
+                {% endfor %}
+            </ul>
+        </div>
+        <div class="emergency-action">
+            <strong>Skrining dihentikan demi keselamatan.</strong>
+            <p>CekSehat tidak memberikan dugaan kondisi untuk situasi seperti ini. Segera hubungi layanan darurat atau minta bantuan langsung dari orang terdekat.</p>
+            <div class="emergency-buttons">
+                <a class="button emergency-button" href="tel:119">Hubungi 119 <span aria-hidden="true">↗</span></a>
+                <a class="button button-quiet" href="tel:112">Hubungi 112</a>
+            </div>
+        </div>
+    </div>
+    <div class="emergency-after">
+        <a class="text-link" href="{{ url_for('main.home') }}">Tanda terdeteksi keliru? Kembali dan tulis ulang keluhan</a>
+        <p>Rujukan: {% for name, url in sumber %}<a href="{{ url }}" rel="noopener noreferrer" target="_blank">{{ name }}</a>{% if not loop.last %}; {% endif %}{% endfor %}</p>
+    </div>
+</section>
 {% endblock %}

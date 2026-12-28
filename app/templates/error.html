@@ -1,4 +1,14 @@
 {% extends "base.html" %}
+{% block title %}Perlu mulai lagi — CekSehat{% endblock %}
 {% block content %}
-<div class="page"><p class="warning" role="alert">{{ pesan }}</p><p><a href="/">Kembali ke beranda</a></p></div>
+<section class="error-shell">
+    <div class="error-mark" aria-hidden="true">↻</div>
+    <span class="eyebrow">Sesi tidak dapat dilanjutkan</span>
+    <h1>Kita mulai <em>lagi, ya.</em></h1>
+    <p>{{ pesan }}</p>
+    <div class="error-actions">
+        <a class="button" href="{{ url_for('main.home') }}">Kembali ke beranda <span aria-hidden="true">→</span></a>
+    </div>
+    <p class="error-help">Jika keluhanmu terasa berat atau mendesak, jangan menunggu aplikasi. Segera hubungi tenaga kesehatan atau layanan darurat 119.</p>
+</section>
 {% endblock %}
