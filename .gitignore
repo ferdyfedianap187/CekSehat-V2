@@ -9,3 +9,7 @@ venv/
 
 # Local environment files
 .env
+
+# Cache pengujian dan eksperimen
+.pytest_cache/
+models/eksperimen_*

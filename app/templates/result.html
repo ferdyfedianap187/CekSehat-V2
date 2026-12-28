@@ -1,86 +1,53 @@
-<!DOCTYPE html>
-<html lang="id">
+{% extends "base.html" %}
+{% block title %}Hasil Skrining - CekSehat{% endblock %}
+{% macro items(values, empty="Tidak ada") %}
+<ul>{% for value in values %}<li>{{ value }}</li>{% else %}<li class="muted">{{ empty }}</li>{% endfor %}</ul>
+{% endmacro %}
+{% block content %}
+<div class="page">
+    <h2>Hasil Skrining</h2>
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hasil Skrining - CekSehat</title>
+    {% if hasil.ok %}
+    <section class="result">
+        <h3>Pola gejala paling sesuai</h3>
+        <p class="condition">{{ hasil.utama.name }}</p>
+        <p>{{ hasil.utama.summary }}</p>
+        <p><strong>Tindak lanjut:</strong> {% if hasil.utama.care == "segera" %}<span class="badge">Periksa hari ini</span>{% endif %} {{ hasil.utama.advice }}</p>
+        <p><a href="{{ hasil.utama.url }}" rel="noopener noreferrer" target="_blank">Baca informasi kondisi ini</a></p>
+    </section>
 
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            background: #f4f7fb;
-            margin: 0;
-            padding: 40px 20px;
-        }
+    {% if hasil.alternatif %}
+    <h3>Alternatif yang juga perlu dipertimbangkan</h3>
+    <ul>{% for item in hasil.alternatif %}<li><strong>{{ item.name }}</strong> — {{ item.summary }}</li>{% endfor %}</ul>
+    {% endif %}
 
-        .container {
-            max-width: 600px;
-            margin: auto;
-            background: white;
-            padding: 30px;
-            border-radius: 12px;
-        }
+    <h3>Mengapa hasil ini muncul</h3>
+    <p>Gejalamu yang sesuai dengan pola: {{ hasil.cocok | join(", ") }}.</p>
+    {% if hasil.berlawanan %}<p>Lazim pada pola ini tetapi kamu jawab tidak: {{ hasil.berlawanan | join(", ") }}.</p>{% endif %}
+    {% if hasil.tidak_khas %}<p>Gejalamu yang tidak lazim pada pola ini: {{ hasil.tidak_khas | join(", ") }}.</p>{% endif %}
+    {% if hasil.belum %}<p>Lazim pada pola ini tetapi belum diketahui: {{ hasil.belum | join(", ") }}.</p>{% endif %}
+    {% else %}
+    <section class="result insufficient">
+        <h3>Skrining belum dapat memberikan hasil yang memadai</h3>
+        {{ items(hasil.alasan) }}
+        <p>Ini <strong>bukan</strong> berarti kamu sehat. Bila keluhan mengganggu, memburuk, atau menetap, periksakan diri ke tenaga medis.</p>
+    </section>
+    {% endif %}
 
-        h1 {
-            color: #2563eb;
-        }
-
-        .result {
-            background: #eff6ff;
-            padding: 15px;
-            border-radius: 8px;
-            margin: 20px 0;
-        }
-
-        .warning {
-            color: #92400e;
-            background: #fef3c7;
-            padding: 12px;
-            border-radius: 8px;
-        }
-
-        a {
-            display: inline-block;
-            background: #2563eb;
-            color: white;
-            padding: 12px 20px;
-            text-decoration: none;
-            border-radius: 8px;
-            margin-top: 15px;
-        }
-    </style>
-</head>
-
-<body>
-    <div class="container">
-        <h1>Hasil Skrining CekSehat</h1>
-
-        <h3>Gejala Terkonfirmasi</h3>
-        <ul>
-            {% for item in gejala %}
-            <li>{{ item.replace('_', ' ').title() }}</li>
-            {% endfor %}
-        </ul>
-
-        <h3>Status Skrining</h3>
-        <p>{{ pesan }}</p>
-
-        {% if hasil %}
-        <div class="result">
-            <h3>Kemungkinan Kondisi</h3>
-            <h2>{{ hasil }}</h2>
-        </div>
-        {% endif %}
-
-        <div class="warning">
-            Hasil CekSehat merupakan informasi skrining awal,
-            bukan diagnosis medis. Konsultasikan kondisi kesehatan
-            dengan tenaga medis.
-        </div>
-
-        <a href="/">Kembali ke Beranda</a>
+    <div class="columns">
+        <div><h3>Gejala dikonfirmasi</h3>{{ items(hasil.ya) }}</div>
+        <div><h3>Gejala disangkal</h3>{{ items(hasil.tidak) }}</div>
+        <div><h3>Tidak yakin</h3>{{ items(hasil.ragu) }}</div>
     </div>
-</body>
+    {% for note in catatan %}<p class="muted">{{ note }}</p>{% endfor %}
 
-</html>
+    {% if nyeri_dada %}<p class="warning"><strong>Kamu melaporkan nyeri dada.</strong> Bila terasa berat, menekan, menjalar, atau berlangsung lebih dari beberapa menit, segera ke IGD.</p>{% endif %}
+    <p class="warning">Segera cari pertolongan bila muncul sesak berat, nyeri dada, penurunan kesadaran, lemah pada satu sisi tubuh, perdarahan, atau keluhan memburuk dengan cepat.</p>
+    <p class="warning">Hasil CekSehat adalah informasi skrining awal, <strong>bukan diagnosis medis</strong>. Model belajar dari dataset publik yang kecil dan belum divalidasi pada pasien. Jangan memulai atau menghentikan obat berdasarkan hasil ini.</p>
+
+    <form action="{{ url_for('main.ulang') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit">Hapus data dan mulai skrining baru</button>
+    </form>
+</div>
+{% endblock %}

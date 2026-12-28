@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CekSehat - Chatbot Skrining</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            margin: 0;
+            padding: 30px 15px;
+        }
+
+        .chat-container {
+            max-width: 650px;
+            margin: auto;
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: #2563eb;
+            color: white;
+            padding: 20px;
+        }
+
+        .chat-body {
+            padding: 20px;
+            min-height: 350px;
+            max-height: 65vh;
+            overflow-y: auto;
+        }
+
+        .message {
+            padding: 13px 16px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            max-width: 85%;
+            line-height: 1.5;
+        }
+
+        .bot {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        .user {
+            background: #2563eb;
+            color: white;
+            margin-left: auto;
+        }
+
+        .question-form {
+            margin: 0;
+        }
+
+        .question-message {
+            max-width: 100%;
+        }
+
+        .question-message p {
+            margin: 0 0 12px;
+        }
+
+        .answer-buttons {
+            display: flex;
+            gap: 10px;
+            border: 0;
+            padding: 0;
+            margin: 0;
+        }
+
+        .answer-option {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 9px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .answer-option:has(input:checked) {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
+
+        .submit-answer {
+            margin-top: 5px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 11px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            resize: vertical;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="chat-container">
+
+        <div class="chat-header">
+            <h2>CekSehat</h2>
+            <p>Asisten Skrining Kesehatan Awal</p>
+        </div>
+
+        <div class="chat-body" id="chatBody">
+            {% if tahap == "followup" %}
+            <div class="message user">{{ keluhan }}</div>
+            <div class="message bot">
+                Terima kasih sudah bercerita. Saya akan menanyakan beberapa hal untuk memahami keluhanmu.
+            </div>
+
+            {% if pertanyaan %}
+            <form class="question-form" action="{{ url_for('main.proses_followup') }}" method="POST">
+                <input type="hidden" name="keluhan" value="{{ keluhan }}">
+
+                {% for item, teks in pertanyaan.items() %}
+                <div class="message bot question-message">
+                    <p>{{ teks }}</p>
+                    <fieldset class="answer-buttons" aria-label="Jawaban untuk {{ teks }}">
+                        <label class="answer-option">
+                            <input type="radio" name="{{ item }}" value="ya" required>
+                            Ya
+                        </label>
+                        <label class="answer-option">
+                            <input type="radio" name="{{ item }}" value="tidak" required>
+                            Tidak
+                        </label>
+                    </fieldset>
+                </div>
+                {% endfor %}
+
+                <button class="submit-answer" type="submit">Kirim Jawaban</button>
+            </form>
+            {% else %}
+            <div class="message bot">
+                Saya belum menemukan gejala yang dikenali dari kalimat tersebut. Coba ceritakan dengan kata yang lebih spesifik, misalnya demam, batuk, atau sakit kepala.
+            </div>
+            <a href="{{ url_for('main.home') }}">Coba lagi</a>
+            {% endif %}
+            {% else %}
+            <div class="message bot">
+                Halo! Selamat datang di CekSehat.
+                Ceritakan keluhan kesehatan yang sedang kamu alami.
+            </div>
+            {% endif %}
+        </div>
+
+        {% if tahap != "followup" %}
+        <div style="padding: 20px;">
+            <form action="{{ url_for('main.skrining') }}" method="POST">
+                <textarea name="keluhan" rows="3" placeholder="Tuliskan keluhan kamu..." required></textarea>
+
+                <button type="submit">Kirim Keluhan</button>
+            </form>
+        </div>
+        {% endif %}
+
+    </div>
+
+</body>
+
+</html>

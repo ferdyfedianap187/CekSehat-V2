@@ -1,0 +1,160 @@
+import re
+
+from app.symptoms import IDS
+from tests.conftest import post, token
+
+
+def html(response):
+    return response.get_data(as_text=True)
+
+
+def start(client, text):
+    return post(client, "/skrining", {"keluhan": text})
+
+
+def to_confirmation(client, text):
+    start(client, text)
+    return html(post(client, "/proses-followup", {"tahap": "bahaya", "bahaya": "tidak_ada"}))
+
+
+def qid(page):
+    match = re.search(r'name="qid" value="([^"]+)"', page)
+    return match.group(1) if match else None
+
+
+def confirm(client, answers):
+    return html(post(client, "/proses-followup", {"tahap": "konfirmasi", **{f"g_{k}": v for k, v in answers.items()}}))
+
+
+def evidence_of(client):
+    from app import session_store
+    with client.session_transaction() as s:
+        return session_store.load(s["sid"])["evidence"]
+
+
+def finish(client, page, answer="tidak"):
+    while qid(page):
+        page = html(post(client, "/proses-followup",
+                         {"tahap": "tanya", "qid": qid(page), "jawaban": answer, "aksi": "jawab"}))
+    return page
+
+
+def test_home_and_headers(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "default-src 'self'" in response.headers["Content-Security-Policy"]
+
+
+def test_empty_invalid_long_input(client):
+    for text in ("", "   ", "12345 !!!", "a" * 1001):
+        assert start(client, text).status_code == 400
+    assert "belum menemukan gejala" in html(start(client, "halo apa kabar"))
+    assert "belum menemukan gejala" in html(start(client, "saya tidak batuk"))
+
+
+def test_csrf_required(client):
+    assert client.post("/skrining", data={"keluhan": "demam"}).status_code == 400
+
+
+def test_user_text_is_escaped(client):
+    page = html(start(client, "<script>alert(1)</script> demam"))
+    assert "<script>alert" not in page and "&lt;script&gt;" in page
+
+
+def test_full_flow_confirmation_corrects_symptoms(client):
+    page = to_confirmation(client, "Saya demam, batuk, dan mual.")
+    for name in ("g_fever", "g_cough", "g_nausea"):
+        assert name in page
+    page = confirm(client, {"fever": "ya", "cough": "tidak", "nausea": "ya"})
+    first = qid(page)
+    assert first in IDS and first not in ("fever", "cough", "nausea")
+    evidence = evidence_of(client)
+    assert evidence == {"fever": True, "cough": False, "nausea": True}
+
+    page = html(post(client, "/proses-followup",
+                     {"tahap": "tanya", "qid": first, "jawaban": "tidak_yakin", "aksi": "jawab"}))
+    evidence = evidence_of(client)
+    assert evidence[first] is None and evidence["fever"] is True and evidence["cough"] is False
+    assert qid(page) != first
+
+    page = finish(client, page)
+    assert "Hasil Skrining" in page and "bukan diagnosis" in page
+    denied = page.split("Gejala disangkal")[1].split("Tidak yakin</h3>")[0]
+    assert "Batuk" in denied
+
+
+def test_back_button_and_double_submit(client):
+    to_confirmation(client, "saya demam dan batuk")
+    page = confirm(client, {"fever": "ya", "cough": "ya"})
+    first = qid(page)
+    data = {"tahap": "tanya", "qid": first, "jawaban": "tidak", "aksi": "jawab"}
+    post(client, "/proses-followup", data)
+    post(client, "/proses-followup", data)  # kirim ganda diabaikan
+    assert list(evidence_of(client)).count(first) == 1 and len(evidence_of(client)) == 3
+    page = html(post(client, "/proses-followup", {"tahap": "tanya", "aksi": "kembali"}))
+    assert qid(page) == first and first not in evidence_of(client)
+
+
+def test_insufficient_result_names_no_disease(client):
+    to_confirmation(client, "saya batuk")
+    page = confirm(client, {"cough": "ya"})
+    page = html(post(client, "/proses-followup", {"tahap": "tanya", "aksi": "selesai"}))
+    assert "belum dapat memberikan hasil" in page and "Pola gejala paling sesuai" not in page
+
+
+def test_all_denied_goes_to_insufficient(client):
+    to_confirmation(client, "saya demam")
+    page = confirm(client, {"fever": "tidak"})
+    assert "belum dapat memberikan hasil" in page
+
+
+def test_successful_result(client):
+    to_confirmation(client, "saya ada jerawat bernanah dan komedo")
+    page = confirm(client, {"pus_pimples": "ya", "blackheads": "ya"})
+    page = finish(client, page)
+    assert "Jerawat (acne)" in page and "%" not in page
+
+
+def test_emergency_from_text(client):
+    page = html(start(client, "nyeri dada berat dan sesak"))
+    assert "Cari pertolongan sekarang" in page and "Pola gejala paling sesuai" not in page
+    assert client.get("/hasil", follow_redirects=True).status_code == 200
+
+
+def test_emergency_from_checklist(client):
+    start(client, "saya demam")
+    page = html(post(client, "/proses-followup", {"tahap": "bahaya", "bahaya": ["stroke"]}))
+    assert "Cari pertolongan sekarang" in page
+
+
+def test_self_harm_message(client):
+    page = html(start(client, "saya ingin mengakhiri hidup"))
+    assert "Healing119" in page
+
+
+def test_emergency_from_answers(client):
+    to_confirmation(client, "saya demam dan leher terasa agak tegang, batuk darah tidak ada")
+    page = confirm(client, {"fever": "ya", "blood_in_sputum": "ya"})
+    assert "Cari pertolongan sekarang" in page
+
+
+def test_cannot_skip_stages(client):
+    start(client, "saya demam")
+    page = html(post(client, "/proses-followup", {"tahap": "tanya", "qid": "cough", "jawaban": "ya"}))
+    assert "periksa tanda bahaya" in page
+    assert "periksa tanda bahaya" in html(client.get("/hasil", follow_redirects=True))
+
+
+def test_invalid_answer_rejected(client):
+    to_confirmation(client, "saya demam")
+    assert post(client, "/proses-followup", {"tahap": "konfirmasi", "g_fever": "mungkin"}).status_code == 400
+
+
+def test_reset_and_isolation(client):
+    from app import create_app
+    start(client, "saya demam")
+    other = create_app({"TESTING": True}).test_client()
+    assert "periksa tanda bahaya" not in html(other.get("/skrining", follow_redirects=True))
+    token(client)
+    post(client, "/ulang", {})
+    assert "Selamat datang" in html(client.get("/skrining", follow_redirects=True))

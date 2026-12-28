@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CekSehat - Chatbot Skrining{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+    <main class="chat-container">
+        <header class="chat-header">
+            <h1>CekSehat</h1>
+            <p>Asisten Skrining Kesehatan Awal — bukan diagnosis</p>
+        </header>
+        {% block content %}{% endblock %}
+        <footer class="footer">Gawat darurat? Jangan menunggu aplikasi: hubungi <strong>119</strong> atau <strong>112</strong>, atau langsung ke IGD terdekat.</footer>
+    </main>
+</body>
+</html>

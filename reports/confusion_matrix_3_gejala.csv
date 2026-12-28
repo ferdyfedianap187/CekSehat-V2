@@ -1,0 +1,21 @@
+,Asma,Selesma (batuk pilek biasa),Pneumonia (radang paru),Tuberkulosis (TBC),GERD (refluks asam lambung),Gastroenteritis,Tukak lambung / usus dua belas jari,Demam dengue / demam berdarah,Malaria,Demam tifoid (tipes),Cacar air,Hepatitis A,Jerawat (acne),Psoriasis,Impetigo,Infeksi jamur kulit,Diabetes,Hipertensi,Hipotiroidisme,Migrain
+Asma,11,1,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+Selesma (batuk pilek biasa),0,18,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0
+Pneumonia (radang paru),0,1,15,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+Tuberkulosis (TBC),0,0,0,20,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+GERD (refluks asam lambung),0,0,0,1,19,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+Gastroenteritis,0,0,0,0,0,10,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+Tukak lambung / usus dua belas jari,0,0,0,0,0,0,19,0,0,0,0,1,0,0,0,0,0,0,0,0
+Demam dengue / demam berdarah,0,0,0,0,0,0,0,18,0,1,0,1,0,0,0,0,0,0,0,0
+Malaria,0,0,0,2,0,0,0,1,11,4,0,2,0,0,0,0,0,0,0,0
+Demam tifoid (tipes),0,0,0,0,0,0,0,0,0,19,0,1,0,0,0,0,0,0,0,0
+Cacar air,0,1,0,1,0,0,0,4,0,0,14,0,0,0,0,0,0,0,0,0
+Hepatitis A,0,0,0,0,0,0,0,0,0,0,0,30,0,0,0,0,0,0,0,0
+Jerawat (acne),0,0,0,0,0,0,0,0,0,0,0,0,20,0,0,0,0,0,0,0
+Psoriasis,0,0,0,0,0,0,0,0,0,0,0,0,0,20,0,0,0,0,0,0
+Impetigo,0,0,0,0,0,0,0,0,0,0,0,0,0,0,20,0,0,0,0,0
+Infeksi jamur kulit,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10,0,0,0,0
+Diabetes,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,20,0,0,0
+Hipertensi,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,20,0,0
+Hipotiroidisme,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,20,0
+Migrain,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,20

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Perlu pertolongan segera - CekSehat{% endblock %}
+{% block content %}
+<div class="page">
+    <section class="emergency" role="alert">
+        <h2>Cari pertolongan sekarang</h2>
+        {% if medis %}
+        <p>Keluhanmu mengandung tanda yang dapat berbahaya. <strong>Segera ke IGD terdekat atau hubungi 119 / 112.</strong> Jangan mengemudi sendiri; minta orang lain mendampingi.</p>
+        {% endif %}
+        {% if jiwa %}
+        <p>Terima kasih sudah mengatakannya. Kamu tidak harus menghadapi ini sendirian. <strong>Hubungi 119 lalu tekan 8</strong> (Healing119, Kementerian Kesehatan), dan minta orang yang kamu percaya menemanimu sekarang. Bila kamu dalam bahaya saat ini, hubungi 119 atau 112, atau pergi ke IGD.</p>
+        {% endif %}
+        <p>Tanda yang terdeteksi atau kamu pilih:</p>
+        <ul>{% for item in tanda %}<li>{{ item }}</li>{% endfor %}</ul>
+        <p>Skrining dihentikan. CekSehat tidak memberikan dugaan penyakit untuk kondisi seperti ini.</p>
+    </section>
+    <p class="muted">Bila terdeteksi keliru, kamu dapat <a href="{{ url_for('main.home') }}">menulis ulang keluhan</a>. Bila ragu, tetap periksakan diri.</p>
+    <p class="muted">Rujukan: {% for name, url in sumber %}<a href="{{ url }}" rel="noopener noreferrer" target="_blank">{{ name }}</a>{% if not loop.last %}; {% endif %}{% endfor %}</p>
+</div>
+{% endblock %}

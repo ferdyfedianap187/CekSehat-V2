@@ -1,0 +1,98 @@
+"""SUMBER TUNGGAL daftar 20 penyakit CekSehat.
+
+Dataset, training, model, dan tampilan semuanya membaca daftar dari sini.
+`label` = nilai kolom `prognosis` pada dataset (setelah spasi tepi dibuang);
+`name` = nama yang ditampilkan. Ringkasan adalah penjelasan umum singkat dan
+perlu ditinjau tenaga medis sebelum dipakai untuk publik.
+"""
+
+MP = "https://medlineplus.gov/"
+
+# care: "segera" = periksa hari ini, "dokter" = jadwalkan pemeriksaan
+DISEASES = (
+    {"label": "Bronchial Asthma", "name": "Asma", "category": "Pernapasan", "care": "dokter",
+     "summary": "Penyakit kronis saluran napas yang membuat saluran napas meradang dan menyempit.",
+     "advice": "Periksakan ke dokter untuk penilaian fungsi napas. Bila sesak memberat atau sulit berbicara, segera ke IGD.",
+     "url": MP + "asthma.html"},
+    {"label": "Common Cold", "name": "Selesma (batuk pilek biasa)", "category": "Pernapasan", "care": "dokter",
+     "summary": "Infeksi virus ringan pada hidung dan tenggorokan. Selesma bukan influenza.",
+     "advice": "Istirahat dan cukup minum. Periksakan bila keluhan memberat, demam tinggi, atau tidak membaik.",
+     "url": MP + "commoncold.html"},
+    {"label": "Pneumonia", "name": "Pneumonia (radang paru)", "category": "Pernapasan", "care": "segera",
+     "summary": "Infeksi pada jaringan paru yang dapat menjadi serius.",
+     "advice": "Periksakan diri ke dokter hari ini. Sesak, bibir kebiruan, atau linglung adalah kondisi darurat.",
+     "url": MP + "pneumonia.html"},
+    {"label": "Tuberculosis", "name": "Tuberkulosis (TBC)", "category": "Pernapasan", "care": "segera",
+     "summary": "Infeksi bakteri yang terutama menyerang paru dan dapat menular lewat udara.",
+     "advice": "Segera ke puskesmas/dokter untuk pemeriksaan dahak. Gunakan masker dan tutup mulut saat batuk.",
+     "url": MP + "ency/article/000077.htm"},
+    {"label": "GERD", "name": "GERD (refluks asam lambung)", "category": "Pencernaan", "care": "dokter",
+     "summary": "Naiknya isi lambung ke kerongkongan secara berulang.",
+     "advice": "Periksakan ke dokter bila berulang. Nyeri dada yang berat atau menetap harus dianggap darurat.",
+     "url": MP + "gerd.html"},
+    {"label": "Gastroenteritis", "name": "Gastroenteritis", "category": "Pencernaan", "care": "dokter",
+     "summary": "Peradangan lambung dan usus, sering karena infeksi, dengan diare dan/atau muntah.",
+     "advice": "Cegah dehidrasi dengan minum sedikit-sedikit tetapi sering. Segera periksa bila tidak bisa minum, sangat lemas, atau ada darah.",
+     "url": MP + "gastroenteritis.html"},
+    {"label": "Peptic ulcer diseae", "name": "Tukak lambung / usus dua belas jari", "category": "Pencernaan", "care": "dokter",
+     "summary": "Luka pada lapisan lambung atau bagian awal usus halus.",
+     "advice": "Periksakan ke dokter. BAB hitam atau muntah darah adalah kondisi darurat.",
+     "url": MP + "ency/article/000206.htm"},
+    {"label": "Dengue", "name": "Demam dengue / demam berdarah", "category": "Infeksi", "care": "segera",
+     "summary": "Infeksi virus yang ditularkan nyamuk Aedes; sebagian kasus dapat menjadi berat.",
+     "advice": "Periksa hari ini untuk tes darah. Nyeri perut hebat, muntah terus, gusi/hidung berdarah, atau sangat lemas adalah tanda bahaya.",
+     "url": "https://www.who.int/news-room/fact-sheets/detail/dengue-and-severe-dengue"},
+    {"label": "Malaria", "name": "Malaria", "category": "Infeksi", "care": "segera",
+     "summary": "Infeksi parasit yang ditularkan nyamuk Anopheles.",
+     "advice": "Periksa darah hari ini, terutama bila tinggal atau baru bepergian dari daerah endemis malaria.",
+     "url": MP + "malaria.html"},
+    {"label": "Typhoid", "name": "Demam tifoid (tipes)", "category": "Infeksi", "care": "segera",
+     "summary": "Infeksi bakteri Salmonella Typhi, umumnya lewat makanan atau air tercemar.",
+     "advice": "Periksakan diri ke dokter hari ini untuk pemeriksaan darah.",
+     "url": MP + "ency/article/001332.htm"},
+    {"label": "Chicken pox", "name": "Cacar air", "category": "Infeksi", "care": "dokter",
+     "summary": "Infeksi virus varicella-zoster dengan ruam gatal dan lepuh; sangat menular.",
+     "advice": "Batasi kontak dengan orang lain, terutama ibu hamil, bayi, dan orang dengan daya tahan lemah. Konsultasikan ke dokter.",
+     "url": MP + "ency/article/001592.htm"},
+    {"label": "hepatitis A", "name": "Hepatitis A", "category": "Infeksi", "care": "segera",
+     "summary": "Infeksi virus pada hati, umumnya menular lewat makanan atau air tercemar.",
+     "advice": "Periksakan diri ke dokter untuk tes fungsi hati dan jaga kebersihan tangan.",
+     "url": MP + "ency/article/000278.htm"},
+    {"label": "Acne", "name": "Jerawat (acne)", "category": "Kulit", "care": "dokter",
+     "summary": "Gangguan folikel rambut dan kelenjar minyak yang menimbulkan komedo dan jerawat.",
+     "advice": "Hindari memencet jerawat. Konsultasikan ke dokter bila meradang luas atau meninggalkan bekas.",
+     "url": MP + "acne.html"},
+    {"label": "Psoriasis", "name": "Psoriasis", "category": "Kulit", "care": "dokter",
+     "summary": "Penyakit peradangan kronis terkait sistem imun dengan bercak kulit bersisik; tidak menular.",
+     "advice": "Konsultasikan ke dokter, terutama bila disertai nyeri atau bengkak sendi.",
+     "url": MP + "psoriasis.html"},
+    {"label": "Impetigo", "name": "Impetigo", "category": "Kulit", "care": "dokter",
+     "summary": "Infeksi bakteri pada permukaan kulit yang mudah menular, sering dengan keropeng kekuningan.",
+     "advice": "Periksakan ke dokter, jangan menggaruk, dan jangan berbagi handuk.",
+     "url": MP + "impetigo.html"},
+    {"label": "Fungal infection", "name": "Infeksi jamur kulit", "category": "Kulit", "care": "dokter",
+     "summary": "Infeksi jamur pada kulit yang dapat menimbulkan gatal, ruam, atau perubahan warna.",
+     "advice": "Jaga kulit tetap kering dan konsultasikan ke dokter untuk memastikan jenisnya.",
+     "url": MP + "tineainfections.html"},
+    {"label": "Diabetes", "name": "Diabetes", "category": "Metabolik", "care": "dokter",
+     "summary": "Gangguan pengaturan gula darah sehingga kadar gula terlalu tinggi.",
+     "advice": "Lakukan pemeriksaan gula darah. Hanya tes darah yang dapat memastikannya.",
+     "url": MP + "diabetes.html"},
+    {"label": "Hypertension", "name": "Hipertensi", "category": "Kardiovaskular", "care": "dokter",
+     "summary": "Tekanan darah yang menetap tinggi; sering tanpa gejala.",
+     "advice": "Ukur tekanan darah. Gejala saja tidak dapat memastikan atau menyingkirkan hipertensi.",
+     "url": MP + "ency/article/000468.htm"},
+    {"label": "Hypothyroidism", "name": "Hipotiroidisme", "category": "Endokrin", "care": "dokter",
+     "summary": "Kelenjar tiroid tidak menghasilkan cukup hormon.",
+     "advice": "Konsultasikan ke dokter untuk pemeriksaan hormon tiroid.",
+     "url": MP + "hypothyroidism.html"},
+    {"label": "Migraine", "name": "Migrain", "category": "Neurologi", "care": "dokter",
+     "summary": "Sakit kepala berulang, sering berdenyut, dapat disertai mual dan sensitif cahaya.",
+     "advice": "Catat pemicunya dan konsultasikan ke dokter. Sakit kepala mendadak yang sangat hebat adalah kondisi darurat.",
+     "url": MP + "ency/article/000709.htm"},
+)
+
+LABELS = tuple(item["label"] for item in DISEASES)
+BY_LABEL = {item["label"]: item for item in DISEASES}
+
+assert len(LABELS) == 20 and len(set(LABELS)) == 20, "Cakupan harus tepat 20 penyakit unik"
