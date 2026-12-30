@@ -77,9 +77,26 @@ def home():
 
 @main.route("/api/chat", methods=["POST"])
 def api_chat():
-    payload = request.get_json(silent=True) or {}
-    message = (payload.get("message") or "").strip()
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Format permintaan tidak valid."}), 400
+
+    raw_message = payload.get("message", "")
+    if raw_message is None:
+        raw_message = ""
+    if not isinstance(raw_message, str):
+        return jsonify({"error": "Pesan harus berupa teks."}), 400
+    message = raw_message.strip()
+
     quick_answer = payload.get("quick_answer")
+    allowed_quick_answers = {"ya", "tidak", "tidak_yakin", "tidak_ada", *RED_FLAGS}
+    if quick_answer is not None and (
+        not isinstance(quick_answer, str) or quick_answer not in allowed_quick_answers
+    ):
+        return jsonify({"error": "Pilihan jawaban tidak valid."}), 400
+
+    if "llm_consent" in payload and not isinstance(payload["llm_consent"], bool):
+        return jsonify({"error": "Persetujuan pemrosesan AI tidak valid."}), 400
 
     if len(message) > MAX_COMPLAINT_CHARS:
         return jsonify({"error": f"Pesan terlalu panjang (maksimal {MAX_COMPLAINT_CHARS} karakter)."}), 400
