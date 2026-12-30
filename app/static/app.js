@@ -785,6 +785,7 @@
     var input = document.getElementById("avatar");
     var preview = document.getElementById("avatarPreview");
     var fallback = document.getElementById("avatarFallback");
+    var fileName = document.getElementById("avatarFileName");
     if (!input || !preview) return;
     input.addEventListener("change", function () {
       var file = input.files && input.files[0];
@@ -794,9 +795,15 @@
         window.alert("Ukuran foto maksimal 2 MB.");
         return;
       }
+      if (!/^image\\/(jpeg|png|webp)$/.test(file.type)) {
+        input.value = "";
+        window.alert("Pilih foto berformat JPG, PNG, atau WebP.");
+        return;
+      }
       preview.src = URL.createObjectURL(file);
       preview.hidden = false;
       if (fallback) fallback.hidden = true;
+      if (fileName) fileName.textContent = file.name;
     });
   }
 
