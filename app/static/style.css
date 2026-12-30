@@ -3510,3 +3510,108 @@ textarea:focus {
 .profile-photo-editor small { display:block; margin-top:6px; color:var(--muted); font-size:11px; }
 .profile-avatar-large { display:grid; place-items:center; width:88px; height:88px; flex:none; border-radius:50%; object-fit:cover; background:#159b6d; color:#fff; font-size:28px; font-weight:700; }
 .profile-avatar-fallback { display:grid; }
+
+
+/* Sidebar profile actions dropdown and overflow cleanup */
+#csSidebar {
+  min-width: 0;
+  overflow-x: hidden;
+}
+#csSidebar * {
+  min-width: 0;
+}
+#csSidebar .sidebar-history,
+#csSidebar .history-list,
+#csSidebar .sidebar-footer {
+  max-width: 100%;
+  overflow-x: clip;
+}
+#csSidebar .sidebar-footer {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  flex-shrink: 0;
+}
+.sidebar-profile-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 7px;
+  border-radius: 11px;
+}
+.sidebar-profile-row:hover {
+  background: #e5f1eb;
+}
+.sidebar-profile-menu {
+  position: relative;
+  flex: none;
+  margin-left: auto;
+}
+.sidebar-profile-more {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  list-style: none;
+  color: #64756f;
+  font-size: 21px;
+  line-height: 1;
+  letter-spacing: 1px;
+  cursor: pointer;
+  user-select: none;
+}
+.sidebar-profile-more::-webkit-details-marker {
+  display: none;
+}
+.sidebar-profile-more:hover,
+.sidebar-profile-menu[open] .sidebar-profile-more {
+  background: #dcebe3;
+  color: #075f50;
+}
+.sidebar-profile-dropdown {
+  position: absolute;
+  z-index: 50;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: 176px;
+  padding: 6px;
+  border: 1px solid #dce8e2;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(20, 50, 40, .16);
+}
+.sidebar-profile-dropdown a,
+.sidebar-profile-dropdown button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 11px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #203b35;
+  text-align: left;
+  text-decoration: none;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.sidebar-profile-dropdown a:hover,
+.sidebar-profile-dropdown button:hover {
+  background: #edf6f1;
+}
+.sidebar-profile-dropdown button {
+  color: #a33127;
+}
+.sidebar-profile-dropdown form {
+  margin: 0;
+}
+.sidebar-logout-form {
+  display: none;
+}
