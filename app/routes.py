@@ -3,6 +3,7 @@ import secrets
 from flask import Blueprint, abort, jsonify, redirect, render_template, request, session, url_for
 
 from . import MAX_COMPLAINT_CHARS, session_store
+from . import history_store
 from .chat_engine import handle_chat_turn, initial_chat_state
 from .diseases import BY_LABEL
 from .emergency import RED_FLAGS, SOURCES, check_evidence, check_text
@@ -45,6 +46,13 @@ def store(state):
     session["sid"] = session_store.save(state, session.get("sid"))
 
 
+def persist_history(state):
+    if session.get("user_id") and state:
+        conversation_id = history_store.save_conversation(session["user_id"], session.get("conversation_id"), state)
+        if conversation_id:
+            session["conversation_id"] = conversation_id
+
+
 def emergency_page(flags):
     session_store.delete(session.pop("sid", ""))
     return render_template(
@@ -72,6 +80,7 @@ def home():
         chat_stage=chat_state["stage"],
         llm_configured=is_llm_configured(),
         llm_consent=bool(chat_state.get("llm_consent", False)),
+        user_email=history_store.email_for(session["user_id"]) if session.get("user_id") else None,
     )
 
 
@@ -113,6 +122,7 @@ def api_chat():
         return jsonify({"error": outcome["error"]}), 400
 
     if outcome.get("emergency"):
+        persist_history(state)
         session_store.delete(session.pop("sid", ""))
         return jsonify({
             "stage": "darurat",
@@ -121,6 +131,7 @@ def api_chat():
         })
 
     store(state)
+    persist_history(state)
     return jsonify({
         "stage": state["stage"],
         "emergency": False,
@@ -130,13 +141,84 @@ def api_chat():
 
 @main.route("/api/chat/reset", methods=["POST"])
 def api_chat_reset():
+    persist_history(current())
     session_store.delete(session.pop("sid", ""))
+    session.pop("conversation_id", None)
     fresh = initial_chat_state()
     store(fresh)
     return jsonify({
         "stage": fresh["stage"],
         "messages": fresh["chat_messages"],
     })
+
+
+@main.route("/akun/daftar", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        try:
+            user_id = history_store.create_user(request.form.get("email", ""), request.form.get("password", ""))
+        except ValueError as exc:
+            return render_template("auth.html", mode="register", error=str(exc)), 400
+        session.clear()
+        session["user_id"] = user_id
+        session["csrf"] = secrets.token_urlsafe(24)
+        store(initial_chat_state())
+        return redirect(url_for("main.home"))
+    return render_template("auth.html", mode="register", error=None)
+
+
+@main.route("/akun/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        user_id = history_store.authenticate(request.form.get("email", ""), request.form.get("password", ""))
+        if not user_id:
+            return render_template("auth.html", mode="login", error="Email atau password salah."), 400
+        guest_state = current()
+        session.clear()
+        session["user_id"] = user_id
+        session["csrf"] = secrets.token_urlsafe(24)
+        if guest_state and guest_state.get("chat_messages"):
+            session["conversation_id"] = history_store.save_conversation(user_id, None, guest_state)
+            store(guest_state)
+        else:
+            store(initial_chat_state())
+        return redirect(url_for("main.home"))
+    return render_template("auth.html", mode="login", error=None)
+
+
+@main.route("/akun/logout", methods=["POST"])
+def logout():
+    persist_history(current())
+    session.clear()
+    return redirect(url_for("main.home"))
+
+
+@main.route("/api/history", methods=["GET"])
+def api_history():
+    if not session.get("user_id"):
+        return jsonify({"error": "Login untuk melihat riwayat.", "items": []}), 401
+    return jsonify({"items": history_store.list_conversations(session["user_id"])})
+
+
+@main.route("/api/history/<conversation_id>", methods=["POST"])
+def api_history_open(conversation_id):
+    if not session.get("user_id"):
+        return jsonify({"error": "Login untuk membuka riwayat."}), 401
+    state = history_store.get_conversation(session["user_id"], conversation_id)
+    if not state:
+        return jsonify({"error": "Riwayat tidak ditemukan."}), 404
+    session_store.delete(session.pop("sid", ""))
+    session["conversation_id"] = conversation_id
+    store(state)
+    return jsonify({"stage": state.get("stage", "awal"), "messages": state.get("chat_messages", [])})
+
+
+@main.route("/api/history/<conversation_id>/delete", methods=["POST"])
+def api_history_delete(conversation_id):
+    if not session.get("user_id"):
+        return jsonify({"error": "Login untuk menghapus riwayat."}), 401
+    deleted = history_store.delete_conversation(session["user_id"], conversation_id)
+    return jsonify({"deleted": deleted}), (200 if deleted else 404)
 
 
 @main.route("/skrining", methods=["GET"])
