@@ -30,6 +30,27 @@ from app.emergency import check_evidence, check_text
     ("nafasku pendek banget", "breathing"),
     ("saya pengen mengakhiri semuanya", "self_harm"),
     ("kotoran saya ada darahnya", "bleeding"),
+    # Tahap 1: kasus krisis & darurat baru + slang/typo
+    ("saya mau gantung diri", "self_harm"),
+    ("rasanya ga kuat hidup lagi", "self_harm"),
+    ("pengen akhiri hidup", "self_harm"),
+    ("pengen bundir aja", "self_harm"),
+    ("nyakitin diri sendiri", "self_harm"),
+    ("sakit banget di dada", "chest"),
+    ("dada sesek bgt", "chest"),
+    ("nyeri dda parah", "chest"),
+    ("saya pendarahan hebat", "bleeding"),
+    ("muntah drah terus", "bleeding"),
+    ("btuk darah", "bleeding"),
+    ("saya overdosis", "injury"),
+    ("minum obat overdosis", "injury"),
+    ("tangan kiri saya tiba-tiba lemah", "stroke"),
+    ("kaki kanan saya mendadak lumpuh", "stroke"),
+    ("bicaranya pelo mendadak", "stroke"),
+    ("pingsan barusan", "consciousness"),
+    ("muntah terus menerus ga berhenti", "vomiting"),
+    ("bibir bengkak mendadak", "allergy"),
+    ("sakit kepala parah mendadak", "neuro"),
 ])
 def test_red_flag_detected(text, key):
     assert key in check_text(text)
@@ -46,6 +67,8 @@ def test_red_flag_detected(text, key):
     "saya demam tapi tidak leher kaku",
     "saya tidak susah napas",
     "saya tidak pernah pingsan",
+    "saya sakit kepala sekali seminggu",
+    "saya hampir mati ketawa",
 ])
 def test_no_false_alarm(text):
     assert check_text(text) == []

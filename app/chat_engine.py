@@ -199,8 +199,13 @@ def handle_chat_turn(state, user_text, quick_answer=None):
     """Proses satu giliran percakapan pengguna dan perbarui state."""
     text = (user_text or "").strip()
     if not text and quick_answer:
-        label_map = {"ya": "Ya, saya alami", "tidak": "Tidak", "tidak_yakin": "Tidak yakin"}
-        text = label_map.get(quick_answer, "")
+        if quick_answer == "tidak_ada":
+            text = "Tidak ada satu pun"
+        elif quick_answer in RED_FLAGS:
+            text = RED_FLAGS[quick_answer][0]
+        else:
+            label_map = {"ya": "Ya, saya alami", "tidak": "Tidak", "tidak_yakin": "Tidak yakin"}
+            text = label_map.get(quick_answer, "")
 
     if not text:
         return {"error": "Pesan masih kosong. Ceritakan keluhan atau ketik jawabanmu."}
@@ -327,28 +332,73 @@ def handle_chat_turn(state, user_text, quick_answer=None):
         if result.duration:
             ack_parts.append(f"Durasi keluhan: {result.duration}.")
 
-        # Jika hanya ada gejala 'uncertain' (belum ada positive), tanyakan langsung sebagai pertanyaan pertama
-        if not pos_ids and unc_ids:
-            first_unc = unc_ids[0]
-            state["question"] = first_unc
-            state["stage"] = "tanya"
+        if ack_parts:
             state["chat_messages"].append({
                 "role": "bot",
-                "kind": "question",
-                "kicker": "KLARIFIKASI GEJALA",
-                "text": f"Saya perlu memastikan satu hal terlebih dahulu: {followup_questions[first_unc]}",
-                "qid": first_unc,
-                "nomor": 1,
-                "maksimum": MAX_QUESTIONS,
+                "kind": "text",
+                "text": " ".join(ack_parts),
             })
+
+        state["stage"] = "bahaya"
+        state["chat_messages"].append({
+            "role": "bot",
+            "kind": "safety_check",
+            "kicker": "PEMERIKSAAN KESELAMATAN",
+            "text": (
+                "Sebelum lanjut ke pertanyaan gejala, pastikan terlebih dahulu apakah saat ini "
+                "kamu mengalami salah satu tanda bahaya berikut:"
+            ),
+            "red_flags": [{"key": k, "label": v[0]} for k, v in RED_FLAGS.items()],
+        })
+        return {"state": state}
+
+    # 2b) Tahap pemeriksaan tanda bahaya (bahaya)
+    if state["stage"] == "bahaya":
+        if quick_answer in RED_FLAGS:
+            state["stage"] = "darurat"
+            state["chat_messages"].append({
+                "role": "bot",
+                "kind": "emergency",
+                "text": "Kamu melaporkan tanda bahaya yang memerlukan penanganan medis segera.",
+                "emergency": {
+                    "tanda": [RED_FLAGS[quick_answer][0]],
+                    "jiwa": quick_answer == "self_harm",
+                    "medis": quick_answer != "self_harm",
+                    "sumber": [{"name": n, "url": u} for n, u in SOURCES],
+                },
+            })
+            return {"state": state, "emergency": True}
+
+        if quick_answer == "tidak_ada" or _NO_PATTERNS.match(text.strip()) or norm in {"aman", "tidak ada satu pun"}:
+            unc_ids = [sid for sid, st in state.get("detected", {}).items() if st == "uncertain"]
+            if not any(v is True for v in state["evidence"].values()) and unc_ids:
+                first_unc = unc_ids[0]
+                state["question"] = first_unc
+                state["stage"] = "tanya"
+                state["chat_messages"].append({
+                    "role": "bot",
+                    "kind": "question",
+                    "kicker": "KLARIFIKASI GEJALA",
+                    "text": f"Saya perlu memastikan satu hal terlebih dahulu: {followup_questions[first_unc]}",
+                    "qid": first_unc,
+                    "nomor": 1,
+                    "maksimum": MAX_QUESTIONS,
+                })
+                return {"state": state}
+
+            _advance_chat(state)
             return {"state": state}
 
         state["chat_messages"].append({
             "role": "bot",
-            "kind": "text",
-            "text": " ".join(ack_parts) + " Saya akan mengajukan beberapa pertanyaan singkat agar gambarannya lebih tepat.",
+            "kind": "safety_check",
+            "kicker": "PEMERIKSAAN KESELAMATAN",
+            "text": (
+                "Untuk keselamatanmu, mohon konfirmasi apakah ada tanda bahaya di bawah ini. "
+                "Jika tidak ada, pilih \"Tidak ada satu pun\" atau ketik \"tidak ada\"."
+            ),
+            "red_flags": [{"key": k, "label": v[0]} for k, v in RED_FLAGS.items()],
         })
-        _advance_chat(state)
         return {"state": state}
 
     # 3) Tahap pertanyaan lanjutan (tanya)

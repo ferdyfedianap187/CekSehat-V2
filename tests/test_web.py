@@ -169,6 +169,12 @@ def test_chat_api_continuous_flow_to_result(client):
     res = _chat_post(client, "/api/chat", {"message": "saya ada jerawat bernanah dan komedo"})
     assert res.status_code == 200
     data = res.get_json()
+    assert data["stage"] == "bahaya"
+    assert data["messages"][-1]["kind"] == "safety_check"
+
+    res = _chat_post(client, "/api/chat", {"message": "", "quick_answer": "tidak_ada"})
+    assert res.status_code == 200
+    data = res.get_json()
     assert data["stage"] == "tanya"
     assert data["messages"][-1]["kind"] == "question"
 
@@ -183,6 +189,18 @@ def test_chat_api_continuous_flow_to_result(client):
     assert last["kind"] == "result"
     assert last["result"]["ok"] is True
     assert "Jerawat (acne)" in last["result"]["utama"]["name"]
+
+
+def test_chat_api_safety_check_triggers_emergency(client):
+    res = _chat_post(client, "/api/chat", {"message": "saya demam"})
+    assert res.status_code == 200
+    assert res.get_json()["stage"] == "bahaya"
+
+    res = _chat_post(client, "/api/chat", {"message": "", "quick_answer": "stroke"})
+    assert res.status_code == 200
+    data = res.get_json()
+    assert data["stage"] == "darurat"
+    assert data["emergency"] is True
 
 
 def test_chat_api_out_of_scope_and_reset(client):
@@ -209,6 +227,9 @@ def test_chat_api_emergency_detection(client):
 
 def test_chat_api_tanya_extra_symptoms_and_natural_answers(client):
     res = _chat_post(client, "/api/chat", {"message": "saya demam dan batuk"})
+    assert res.status_code == 200
+    assert res.get_json()["stage"] == "bahaya"
+    res = _chat_post(client, "/api/chat", {"message": "tidak ada"})
     assert res.status_code == 200
     first_qid = res.get_json()["messages"][-1]["qid"]
 
@@ -246,6 +267,7 @@ def test_chat_api_tanya_extra_symptoms_and_natural_answers(client):
 
 def test_chat_api_tanya_full_sentence_negation_and_idioms(client):
     _chat_post(client, "/api/chat", {"message": "saya sakit kepala"})
+    _chat_post(client, "/api/chat", {"message": "tidak ada"})
     for msg, sid, expected in (
         ("tidak demam", "fever", False),
         ("gak ada batuk", "cough", False),

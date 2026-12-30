@@ -333,7 +333,8 @@
     function updateStageLabel(stage) {
       app.setAttribute("data-stage", stage || "awal");
       if (!stageLabel) return;
-      if (stage === "tanya") stageLabel.textContent = "Pertanyaan Lanjutan • Aktif";
+      if (stage === "bahaya") stageLabel.textContent = "Pemeriksaan Keselamatan";
+      else if (stage === "tanya") stageLabel.textContent = "Pertanyaan Lanjutan • Aktif";
       else if (stage === "selesai") stageLabel.textContent = "Skrining Selesai";
       else if (stage === "darurat") stageLabel.textContent = "Tanda Bahaya Terdeteksi";
       else stageLabel.textContent = "Skrining Awal • Siap Membantu";
@@ -374,7 +375,20 @@
         }
         bubble.appendChild(el("p", "chat-text", msg.text));
 
-        if (msg.kind === "question" && isLast && stage === "tanya") {
+        if (msg.kind === "safety_check" && isLast && stage === "bahaya") {
+          var sList = el("div", "chat-safety-list");
+          (msg.red_flags || []).forEach(function (rf) {
+            var btn = el("button", "quick-reply safety-flag-btn", rf.label);
+            btn.type = "button";
+            btn.setAttribute("data-answer", rf.key);
+            sList.appendChild(btn);
+          });
+          var noneBtn = el("button", "quick-reply is-primary", "Tidak ada satu pun");
+          noneBtn.type = "button";
+          noneBtn.setAttribute("data-answer", "tidak_ada");
+          sList.appendChild(noneBtn);
+          bubble.appendChild(sList);
+        } else if (msg.kind === "question" && isLast && stage === "tanya") {
           var qr = el("div", "chat-quick-replies");
           qr.setAttribute("data-qid", msg.qid || "");
           [
@@ -523,7 +537,8 @@
         ya: "Ya, saya alami",
         tidak: "Tidak",
         tidak_yakin: "Tidak yakin",
-      }[quickAnswer];
+        tidak_ada: "Tidak ada satu pun",
+      }[quickAnswer] || "Melaporkan tanda bahaya";
 
       setBusy(true);
       if (input && !quickAnswer) {

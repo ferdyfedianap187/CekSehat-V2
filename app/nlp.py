@@ -30,7 +30,7 @@ PROTECTED = {
     "pagi", "siang", "sore", "minggu", "bulan", "tahun", "banget", "sangat", "agak", "mungkin",
     "bentuk", "bantal", "batal", "basah", "bapak", "masuk", "angin", "buruk", "berat", "ringan",
     "depan", "belakang", "samping", "sekitar", "bagian", "warna", "putih", "merah", "kuning",
-    "suka", "sering", "jarang", "kadang", "selalu", "lagi", "juga", "saya", "kamu", "dokter",
+    "suka", "sering", "jarang", "kadang", "selalu", "lagi", "juga", "saya", "kamu", "dokter", "gantung",
 }
 NEGATORS = {"tidak", "bukan", "tanpa", "belum"}
 CONTRAST = {"tetapi", "tapi", "namun", "cuma", "melainkan", "sedangkan", "hanya", "tetap"}

@@ -14,15 +14,17 @@ SOURCES = (
     ("WHO: Dengue and severe dengue", "https://www.who.int/news-room/fact-sheets/detail/dengue-and-severe-dengue"),
 )
 
-SEVERE = r"(berat|hebat|parah|sekali|banget|tidak tertahan(?:kan)?|luar biasa|amat sangat|sangat)"
+SEVERE = r"(berat|hebat|parah|sekali(?!\s+(?:seminggu|sehari|sebulan|setahun|saja|aja|doang)\b)|banget|tidak tertahan(?:kan)?|luar biasa|amat sangat|sangat)"
 GAP = r"(?:\w+ ){0,3}?"
 
 # key: (teks pada daftar periksa, [pola regex pada teks yang sudah dinormalisasi])
 RED_FLAGS = {
     "chest": ("Nyeri atau rasa tertekan di dada yang berat, menjalar, atau lebih dari beberapa menit", [
-        rf"(?:nyeri|sakit) dada {GAP}(?:{SEVERE}|menjalar|ditekan|ditindih|diremas)",
-        rf"dada {GAP}(?:sakit|nyeri) {GAP}(?:{SEVERE}|menjalar)", r"dada {GAP}(?:ditindih|diremas|ditekan|tertindih)",
-        r"{SEVERE} (?:nyeri|sakit) (?:di )?dada", r"serangan jantung",
+        rf"(?:nyeri|sakit) (?:dada|dda) {GAP}(?:{SEVERE}|menjalar|ditekan|ditindih|diremas)",
+        rf"(?:nyeri|sakit) {GAP}{SEVERE} (?:di )?(?:dada|dda)",
+        rf"(?:dada|dda) {GAP}(?:sakit|nyeri|sesek|sesak) {GAP}(?:{SEVERE}|menjalar)",
+        r"(?:dada|dda) {GAP}(?:ditindih|diremas|ditekan|tertindih)",
+        r"{SEVERE} (?:nyeri|sakit) (?:di )?(?:dada|dda)", r"serangan jantung",
     ]),
     "breathing": ("Sesak napas berat, sulit berbicara karena sesak, atau bibir kebiruan", [
         rf"sesak {GAP}{SEVERE}", rf"{SEVERE} sesak", r"tidak (?:bisa|dapat) (?:ber)?napas",
@@ -34,15 +36,20 @@ RED_FLAGS = {
         r"(?:sulit|susah|tidak bisa) dibangunkan",
     ]),
     "stroke": ("Wajah mencong, lemah/mati rasa di satu sisi tubuh, atau bicara pelo mendadak", [
-        rf"(?:lemah|lumpuh|mati rasa|kebas|kesemutan) {GAP}(?:sebelah|satu sisi|separuh)",
+        rf"(?:lemah|lemas|lumpuh|mati rasa|kebas|kesemutan) {GAP}(?:sebelah|satu sisi|separuh)",
         rf"(?:sebelah|satu sisi|separuh) {GAP}(?:lemah|lemas|lumpuh|mati rasa|kebas|tidak bisa digerakkan)",
-        rf"(?:wajah|muka|mulut) {GAP}(?:mencong|miring|perot|turun sebelah)", r"(?:bicara|ngomong) {GAP}(?:pelo|cadel|tidak jelas)",
+        rf"(?:tangan|kaki|lengan|tubuh|badan) (?:kiri|kanan) {GAP}(?:lemah|lemas|lumpuh|mati rasa|kebas|tidak bisa digerakkan)",
+        rf"(?:lemah|lemas|lumpuh|mati rasa|kebas) {GAP}(?:tangan|kaki|lengan) (?:kiri|kanan)",
+        rf"(?:wajah|muka|mulut|bibir) {GAP}(?:mencong|miring|perot|turun sebelah)",
+        rf"(?:bicara|bicaranya|ngomong|ngomongnya) {GAP}(?:pelo|cadel|tidak jelas)",
         r"pelo", r"stroke", r"tidak (?:bisa|dapat) (?:bicara|berbicara)",
     ]),
     "bleeding": ("Muntah darah, batuk darah, BAB hitam/berdarah, gusi/hidung berdarah, atau perdarahan tidak berhenti", [
-        r"muntah (?:ber)?darah", r"batuk (?:ber)?darah", rf"darah {GAP}(?:saat|waktu|ketika) {GAP}(?:batuk|muntah)", r"dahak {GAP}(?:ber)?darah",
+        r"muntah (?:ber)?d?a?rah", r"(?:batuk|btuk) (?:ber)?d?a?rah",
+        rf"darah {GAP}(?:saat|waktu|ketika) {GAP}(?:batuk|muntah)", r"dahak {GAP}(?:ber)?darah",
         r"(?:bab|buang air besar|berak|tinja|feses|kotoran) {GAP}(?:ber)?(?:darah|hitam)",
-        r"(?:gusi|hidung) {GAP}(?:ber)?darah", r"mimisan", r"(?:perdarahan|pendarahan|darah) {GAP}tidak (?:mau )?berhenti",
+        r"(?:gusi|hidung) {GAP}(?:ber)?darah", r"mimisan",
+        rf"(?:perdarahan|pendarahan|pendarahn|darah) {GAP}(?:{SEVERE}|banyak|terus|deras|tidak (?:mau )?berhenti)",
     ]),
     "abdomen": ("Nyeri perut yang sangat hebat", [
         rf"(?:nyeri|sakit) (?:di )?perut {GAP}{SEVERE}", rf"perut {GAP}(?:sakit|nyeri) {GAP}{SEVERE}",
@@ -60,10 +67,16 @@ RED_FLAGS = {
     ]),
     "injury": ("Cedera kepala/tulang belakang, luka dalam, luka bakar luas, atau keracunan", [
         r"(?:kepala|tulang belakang) {GAP}(?:terbentur|cedera|kecelakaan)", r"kecelakaan", r"keracunan",
+        r"over\s*dosis", r"kelebihan dosis",
         r"luka (?:bakar|tusuk|dalam)", r"(?:minum|menelan) {GAP}(?:racun|pestisida)",
     ]),
     "self_harm": ("Pikiran untuk menyakiti diri sendiri atau mengakhiri hidup", [
-        r"bunuh diri", r"(?:capek|lelah|bosan) (?:untuk )?hidup", r"(?:ingin|mau|pengen) {GAP}mati", r"mengakhiri (?:hidup|semua(?:nya)?)", r"(?:menyakiti|melukai) diri",
+        r"bunuh\s*di?ri", r"bundir", r"gantung diri",
+        r"(?:capek|lelah|bosan) (?:untuk )?(?:hidup|idup)",
+        r"tidak kuat (?:untuk )?(?:hidup|idup)",
+        r"(?:ingin|mau|pengen) {GAP}mati",
+        r"(?:mengakhiri|akhiri) (?:hidup|idup|semua(?:nya)?)",
+        r"(?:menyakiti|nyakiti|nyakitin|melukai) diri",
         r"tidak (?:ingin|mau) hidup",
     ]),
 }

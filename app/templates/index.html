@@ -89,7 +89,8 @@ endblock %}
             <div class="cs-topbar-right">
                 <span class="chat-status-dot" aria-hidden="true"></span>
                 <span class="chat-stage-label" id="chatStageLabel">
-                    {% if chat_stage == 'tanya' %}Pertanyaan Lanjutan • Aktif
+                    {% if chat_stage == 'bahaya' %}Pemeriksaan Keselamatan
+                    {% elif chat_stage == 'tanya' %}Pertanyaan Lanjutan • Aktif
                     {% elif chat_stage == 'selesai' %}Skrining Selesai
                     {% else %}Siap Membantu{% endif %}
                 </span>
@@ -111,7 +112,14 @@ endblock %}
                         <div class="chat-kicker">{{ msg.kicker }}</div>
                         {% endif %}
                         <p class="chat-text">{{ msg.text }}</p>
-                        {% if msg.kind == "question" and loop.last and chat_stage == "tanya" %}
+                        {% if msg.kind == "safety_check" and loop.last and chat_stage == "bahaya" %}
+                        <div class="chat-safety-list">
+                            {% for rf in msg.red_flags %}
+                            <button type="button" class="quick-reply safety-flag-btn" data-answer="{{ rf.key }}">{{ rf.label }}</button>
+                            {% endfor %}
+                            <button type="button" class="quick-reply is-primary" data-answer="tidak_ada">Tidak ada satu pun</button>
+                        </div>
+                        {% elif msg.kind == "question" and loop.last and chat_stage == "tanya" %}
                         <div class="chat-quick-replies" data-qid="{{ msg.qid }}">
                             <button type="button" class="quick-reply is-primary" data-answer="ya">Ya, saya
                                 alami</button>
