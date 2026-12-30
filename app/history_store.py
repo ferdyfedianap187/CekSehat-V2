@@ -153,7 +153,12 @@ def get_user(user_id):
             "SELECT id,email,display_name,bio,avatar_filename,created_at FROM users WHERE id=?",
             (user_id,),
         ).fetchone()
-    return dict(row) if row else None
+    if not row:
+        return None
+    result = dict(row)
+    if not result["display_name"]:
+        result["display_name"] = result["email"].split("@")[0]
+    return result
 
 
 def update_profile(user_id, email, display_name, bio, avatar_filename=None):
