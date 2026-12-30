@@ -795,7 +795,7 @@
         window.alert("Ukuran foto maksimal 2 MB.");
         return;
       }
-      if (!/^image\\/(jpeg|png|webp)$/.test(file.type)) {
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
         input.value = "";
         window.alert("Pilih foto berformat JPG, PNG, atau WebP.");
         return;
