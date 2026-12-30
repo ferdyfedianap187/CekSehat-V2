@@ -767,6 +767,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    initProfilePhoto();
     initMobileNav();
     initChatApp();
     initComposer();
