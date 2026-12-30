@@ -6,7 +6,7 @@ from app.diseases import LABELS
 from app.ml.data import TARGET, load_unique
 from app.ml.model import EvidenceNB
 from app.predict import MODEL_PATH, load_model, rank, vectorize
-from app.screening_validation import assess
+from app.screening_validation import assess, evidence_fit
 from app.symptoms import IDS
 
 
@@ -55,3 +55,21 @@ def test_no_fixed_three_symptom_rule():
                 "itching": False, "nausea": False}
     result = assess(evidence)
     assert result["ok"] and result["ranking"][0][0] == "Acne"
+
+
+
+def test_evidence_fit_penalizes_conflicting_answers():
+    class DummyModel:
+        classes_ = np.array(["Acne"])
+        theta_ = np.full((1, len(IDS)), 0.1)
+
+    model = DummyModel()
+    model.theta_[0, IDS.index("pus_pimples")] = 0.9
+    model.theta_[0, IDS.index("blackheads")] = 0.9
+
+    matching = {"pus_pimples": True, "blackheads": True,
+                "cough": False, "fever": False}
+    conflicting = {"pus_pimples": True, "blackheads": True,
+                   "cough": True, "fever": True}
+
+    assert evidence_fit(matching, "Acne", model) > evidence_fit(conflicting, "Acne", model)
