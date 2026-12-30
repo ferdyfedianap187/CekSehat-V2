@@ -22,15 +22,15 @@ _GREETINGS = {
 _THANKS = {"terima kasih", "makasih", "thanks", "thank you", "oke terima kasih", "sip makasih"}
 
 _YES_PATTERNS = re.compile(
-    r"^(?:ya|iya|iyaa|yaa|betul|benar|ada|mengalami|saya alami|ya,? saya alami|yup|yep|hooh|iya ada|benar ada|betul ada)\b",
+    r"^(?:ya|iya|iyaa|yaa|betul|benar|ada|mengalami|saya alami|ya,? saya alami|yup|yep|hooh|iya ada|benar ada|betul ada|kadang(?:-kadang)?|lumayan)\b",
     re.I,
 )
 _NO_PATTERNS = re.compile(
-    r"^(?:tidak|enggak|nggak|gak|ga|ndak|tidak ada|nggak ada|gak ada|tidak alami|bukan|nope|tdk|gk)\b",
+    r"^(?:tidak ada|nggak ada|gak ada|tidak alami|tidak|enggak|nggak|gak|ga|ndak|bukan|nope|tdk|gk)\b",
     re.I,
 )
 _UNSURE_PATTERNS = re.compile(
-    r"^(?:tidak yakin|belum yakin|ragu|kurang tahu|tidak tahu|gak tahu|gatau|entah|mungkin|kurang yakin|belum tahu)\b",
+    r"^(?:tidak yakin|belum yakin|ragu|kurang tahu|tidak tahu|gak tahu|gatau|entah|mungkin|kurang yakin|belum tahu|sepertinya(?: iya)?|kayaknya)\b",
     re.I,
 )
 
@@ -49,13 +49,24 @@ def _normalize_text(text):
 
 def _parse_yes_no_unsure(text):
     cleaned = text.strip()
-    if _UNSURE_PATTERNS.match(cleaned):
-        return "tidak_yakin"
-    if _YES_PATTERNS.match(cleaned):
-        return "ya"
-    if _NO_PATTERNS.match(cleaned):
-        return "tidak"
-    return None
+    for pattern, key in (
+        (_UNSURE_PATTERNS, "tidak_yakin"),
+        (_YES_PATTERNS, "ya"),
+        (_NO_PATTERNS, "tidak"),
+    ):
+        match = pattern.match(cleaned)
+        if match:
+            rest = cleaned[match.end():].lstrip(" ,.;:-")
+            return key, rest
+    return None, ""
+
+
+def _prefix_end(text):
+    for pattern in (_UNSURE_PATTERNS, _YES_PATTERNS, _NO_PATTERNS):
+        match = pattern.match(text.strip())
+        if match:
+            return match.end()
+    return 0
 
 
 def _is_health_related(text):
@@ -355,13 +366,30 @@ def handle_chat_turn(state, user_text, quick_answer=None):
             })
             return {"state": state}
 
-        answer_key = quick_answer or _parse_yes_no_unsure(text)
+        parsed_key, rest = (None, "") if quick_answer else _parse_yes_no_unsure(text)
+        answer_key = quick_answer or parsed_key
         qid = state.get("question")
+
+        # "tidak demam" harus dibaca sebagai satu kalimat utuh
+        if rest and not re.match(r"\s*(?:[,.;:]|(?:tapi|tetapi|cuma|saya)\b)",
+                                 text.strip()[_prefix_end(text):]):
+            if any(st in (POSITIVE, NEGATIVE) for st in analyze(text).status.values()):
+                answer_key = None
 
         if answer_key is not None and qid:
             ans_map = {"ya": True, "tidak": False, "tidak_yakin": None}
             state["evidence"][qid] = ans_map[answer_key]
             state["asked"].append(qid)
+
+            if rest:
+                extra = analyze(rest)
+                for sid, st in extra.status.items():
+                    if sid == qid:
+                        continue
+                    if st == POSITIVE:
+                        state["evidence"][sid] = True
+                    elif st == NEGATIVE:
+                        state["evidence"][sid] = False
 
             ev_flags = check_evidence(state["evidence"])
             if ev_flags:

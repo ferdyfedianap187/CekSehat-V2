@@ -206,3 +206,53 @@ def test_chat_api_emergency_detection(client):
     assert data["emergency"] is True
     assert data["messages"][-1]["kind"] == "emergency"
 
+
+def test_chat_api_tanya_extra_symptoms_and_natural_answers(client):
+    res = _chat_post(client, "/api/chat", {"message": "saya demam dan batuk"})
+    assert res.status_code == 200
+    first_qid = res.get_json()["messages"][-1]["qid"]
+
+    # BUG 1: jawaban + gejala tambahan (dengan koma/tapi)
+    res = _chat_post(client, "/api/chat", {"message": "tidak, tapi sekarang saya sesak dan menggigil"})
+    assert res.status_code == 200
+    ev = evidence_of(client)
+    assert ev[first_qid] is False
+    assert ev["breathlessness"] is True
+    assert ev["chills"] is True
+
+    # BUG 1: tanpa koma atau "tapi"
+    second_qid = res.get_json()["messages"][-1]["qid"]
+    res = _chat_post(client, "/api/chat", {"message": "tidak saya mual"})
+    assert res.status_code == 200
+    ev = evidence_of(client)
+    assert ev[second_qid] is False
+    assert ev["nausea"] is True
+
+    # BUG 2: jawaban wajar -> ya ("kadang-kadang", "lumayan") & tidak_yakin ("sepertinya iya", "kayaknya")
+    for msg, expected in (
+        ("kadang-kadang", True),
+        ("lumayan", True),
+        ("sepertinya iya", None),
+        ("kayaknya", None),
+    ):
+        data = res.get_json()
+        if data["stage"] != "tanya":
+            break
+        q = data["messages"][-1]["qid"]
+        res = _chat_post(client, "/api/chat", {"message": msg})
+        assert res.status_code == 200
+        assert evidence_of(client)[q] is expected
+
+
+def test_chat_api_tanya_full_sentence_negation_and_idioms(client):
+    _chat_post(client, "/api/chat", {"message": "saya sakit kepala"})
+    for msg, sid, expected in (
+        ("tidak demam", "fever", False),
+        ("gak ada batuk", "cough", False),
+        ("tidak nafsu makan", "loss_of_appetite", True),
+        ("tidak enak badan", "fatigue", True),
+    ):
+        res = _chat_post(client, "/api/chat", {"message": msg})
+        assert res.status_code == 200
+        assert evidence_of(client)[sid] is expected
+
