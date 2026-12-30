@@ -27,14 +27,16 @@ def simulate_case(model, row, rng):
     positive = np.flatnonzero(row)
     selected = rng.choice(positive, size=min(START_SYMPTOMS, len(positive)), replace=False)
     evidence = {IDS[i]: True for i in selected}
-    asked_ids = []
+    initial_ids = set(evidence)
+    asked_answers = {}
     while True:
-        sid = next_question(evidence, len(asked_ids), model)
+        sid = next_question(evidence, len(asked_answers), model)
         if sid is None:
             break
-        evidence[sid] = bool(row[IDS.index(sid)])
-        asked_ids.append(sid)
-    return assess(evidence, model), asked_ids
+        answer = bool(row[IDS.index(sid)])
+        evidence[sid] = answer
+        asked_answers[sid] = answer
+    return assess(evidence, model), initial_ids, asked_answers
 
 
 def main():
@@ -45,14 +47,13 @@ def main():
         X, y, test_size=0.3, stratify=y, random_state=SEED
     )
 
-    # Gunakan alpha model produksi, tetapi latih hanya pada partisi train agar
-    # holdout tetap tidak bocor ke proses pembelajaran.
+    # Latih hanya pada partisi train agar holdout tidak bocor ke pembelajaran.
     production_model = load_model()
     model = EvidenceNB(alpha=production_model.alpha).fit(X_train, y_train)
 
     rng = np.random.default_rng(SEED)
     pair_counts = Counter()
-    pair_asked = defaultdict(Counter)
+    pair_symptom_status = defaultdict(lambda: defaultdict(Counter))
     pair_examples = defaultdict(list)
     total_wrong_shown = 0
     total_shown = 0
@@ -60,25 +61,36 @@ def main():
     asked_counts = []
 
     for _ in range(REPEATS):
-        order = rng.permutation(len(X_holdout))
-        for idx in order:
-            result, asked = simulate_case(model, X_holdout[idx], rng)
+        for idx in rng.permutation(len(X_holdout)):
+            result, initial_ids, asked_answers = simulate_case(model, X_holdout[idx], rng)
             total_cases += 1
-            asked_counts.append(len(asked))
-            if result["ok"]:
-                total_shown += 1
-                predicted = result["ranking"][0][0]
-                truth = y_holdout[idx]
-                if predicted != truth:
-                    total_wrong_shown += 1
-                    pair = (truth, predicted)
-                    pair_counts[pair] += 1
-                    pair_asked[pair].update(asked)
-                    if len(pair_examples[pair]) < 3:
-                        pair_examples[pair].append({
-                            "top3": [label for label, _ in result["ranking"][:3]],
-                            "pertanyaan": asked,
-                        })
+            asked_counts.append(len(asked_answers))
+            if not result["ok"]:
+                continue
+            total_shown += 1
+            truth = y_holdout[idx]
+            predicted = result["ranking"][0][0]
+            if predicted == truth:
+                continue
+
+            total_wrong_shown += 1
+            pair = (truth, predicted)
+            pair_counts[pair] += 1
+            for sid in IDS:
+                if sid in initial_ids:
+                    status = "sudah_positif_di_awal"
+                elif sid in asked_answers:
+                    status = "ditanya_ya" if asked_answers[sid] else "ditanya_tidak"
+                else:
+                    status = "tidak_ditanyakan"
+                pair_symptom_status[pair][sid][status] += 1
+
+            if len(pair_examples[pair]) < 3:
+                pair_examples[pair].append({
+                    "top3": [label for label, _ in result["ranking"][:3]],
+                    "gejala_awal": sorted(initial_ids),
+                    "jawaban_lanjutan": asked_answers,
+                })
 
     rows = []
     for (truth, predicted), count in pair_counts.most_common():
@@ -91,12 +103,16 @@ def main():
         )
         contrasts = []
         for difference, sid, true_rate, pred_rate in differences[:8]:
+            status = pair_symptom_status[(truth, predicted)][sid]
             contrasts.append({
                 "gejala": sid,
                 "selisih_profil": round(float(difference), 3),
                 "rate_penyakit_sebenarnya": round(float(true_rate), 3),
                 "rate_penyakit_prediksi": round(float(pred_rate), 3),
-                "frekuensi_ditanyakan": pair_asked[(truth, predicted)][sid],
+                "sudah_positif_di_awal": status["sudah_positif_di_awal"],
+                "ditanya_ya": status["ditanya_ya"],
+                "ditanya_tidak": status["ditanya_tidak"],
+                "tidak_ditanyakan": status["tidak_ditanyakan"],
             })
         rows.append({
             "sebenarnya": truth,
@@ -114,8 +130,9 @@ def main():
         "rata_rata_pertanyaan": round(float(np.mean(asked_counts)), 3),
         "pasangan_kesalahan": rows,
         "catatan": (
-            "Frekuensi pertanyaan berasal dari simulasi yang menjawab sesuai pola dataset. "
-            "Selisih profil adalah pembeda statistik dalam dataset, bukan bukti klinis."
+            "Simulasi menjawab sesuai pola dataset. Selisih profil adalah pembeda statistik, "
+            "bukan bukti klinis. Gejala yang tidak ditanyakan bisa jadi tidak dipilih oleh "
+            "algoritma atau sudah tercatat pada input awal."
         ),
     }
 
@@ -134,9 +151,8 @@ def main():
         "",
         "## Pasangan penyakit yang paling sering tertukar",
         "",
-        "Gejala pembeda diurutkan berdasarkan selisih frekuensi pada profil dataset. "
-        "Kolom frekuensi menunjukkan berapa kali gejala itu benar-benar ditanyakan "
-        "pada kasus salah untuk pasangan tersebut.",
+        "Gejala pembeda diurutkan berdasarkan selisih profil. Status menunjukkan apakah "
+        "gejala sudah positif di input awal, ditanyakan (beserta jawaban), atau tidak ditanyakan.",
         "",
     ]
     if not rows:
@@ -145,15 +161,16 @@ def main():
         lines += [
             f"### {item['sebenarnya']} → {item['diprediksi']} ({item['jumlah']} kasus)",
             "",
-            "| Gejala | Selisih profil | Rate sebenarnya | Rate prediksi | Ditanyakan |",
-            "|---|---:|---:|---:|---:|",
+            "| Gejala | Selisih | Rate sebenarnya | Rate prediksi | Awal ya | Tanya ya | Tanya tidak | Tidak ditanya |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|",
         ]
         for symptom in item["gejala_pembeda"]:
             lines.append(
                 f"| {symptom['gejala']} | {symptom['selisih_profil']:.3f} | "
                 f"{symptom['rate_penyakit_sebenarnya']:.3f} | "
                 f"{symptom['rate_penyakit_prediksi']:.3f} | "
-                f"{symptom['frekuensi_ditanyakan']} |"
+                f"{symptom['sudah_positif_di_awal']} | {symptom['ditanya_ya']} | "
+                f"{symptom['ditanya_tidak']} | {symptom['tidak_ditanyakan']} |"
             )
         lines.append("")
     lines += [
