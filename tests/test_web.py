@@ -366,3 +366,16 @@ def test_chat_api_context_questions_no_repeat_and_travel_relevance(client):
     assert data["stage"] == "selesai"
     assert "travel" in asked_ctx2 and "duration" in asked_ctx2
 
+
+def test_chat_api_rejects_invalid_payload_types_and_answers(client):
+    for payload in (
+        [],
+        {"message": ["demam"]},
+        {"message": 123},
+        {"message": "demam", "quick_answer": "unknown"},
+        {"message": "demam", "quick_answer": []},
+        {"message": "demam", "llm_consent": "yes"},
+    ):
+        response = _chat_post(client, "/api/chat", payload)
+        assert response.status_code == 400
+
