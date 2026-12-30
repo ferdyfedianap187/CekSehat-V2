@@ -766,6 +766,41 @@
     scrollToBottom();
   }
 
+  function initAboutSidebar() {
+    var layout = document.getElementById("aboutLayout");
+    if (!layout) return;
+    var toggle = document.getElementById("sidebarToggle");
+    var close = document.getElementById("sidebarClose");
+    var backdrop = document.getElementById("sidebarBackdrop");
+    var mobile = window.matchMedia("(max-width: 760px)");
+
+    function setOpen(open) {
+      layout.classList.toggle("is-sidebar-collapsed", !open && !mobile.matches);
+      layout.classList.toggle("is-sidebar-open", open && mobile.matches);
+      if (toggle) {
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+        toggle.setAttribute("aria-label", open ? "Tutup sidebar" : "Buka sidebar");
+      }
+    }
+
+    setOpen(!mobile.matches);
+    if (toggle) toggle.addEventListener("click", function () {
+      var isOpen = mobile.matches
+        ? layout.classList.contains("is-sidebar-open")
+        : !layout.classList.contains("is-sidebar-collapsed");
+      setOpen(!isOpen);
+    });
+    if (close) close.addEventListener("click", function () { setOpen(false); });
+    if (backdrop) backdrop.addEventListener("click", function () { setOpen(false); });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && mobile.matches && layout.classList.contains("is-sidebar-open")) {
+        setOpen(false);
+        if (toggle) toggle.focus();
+      }
+    });
+    mobile.addEventListener("change", function (event) { setOpen(!event.matches); });
+  }
+
   function initSidebarProfileMenu() {
     var menus = document.querySelectorAll(".sidebar-profile-menu");
     if (!menus.length) return;
@@ -810,6 +845,7 @@
   document.addEventListener("DOMContentLoaded", function () {
     initProfilePhoto();
     initSidebarProfileMenu();
+    initAboutSidebar();
     initMobileNav();
     initChatApp();
     initComposer();
