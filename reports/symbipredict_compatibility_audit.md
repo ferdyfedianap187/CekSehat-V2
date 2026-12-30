@@ -1,45 +1,66 @@
-# Audit Kompatibilitas Dataset SymbiPredict
+# Audit kompatibilitas SymbiPredict dengan CekSehat
 
-Tanggal audit: 30 Desember 2026
+Tanggal: 30 Desember 2026
 
-## Sumber
-- Dataset: SymbiPredict, Jay Tucker (2024), Mendeley Data, Version 1.
+## Sumber dan batasan
+- Dataset terdaftar: Jay Tucker (2024), *SymbiPredict*, Mendeley Data, Version 1.
 - DOI: https://doi.org/10.17632/dv5z3v2xyd.1
-- Lisensi yang tercantum pada halaman Mendeley: CC BY 4.0.
-- File: `symbipredict_2022.csv`
-- Catatan: pemeriksaan struktur dilakukan pada salinan CSV publik di repositori GitHub `iAmVendetta1/MedInsight`. Salinan ini perlu diverifikasi terhadap file unduhan resmi Mendeley sebelum dipakai dalam eksperimen final.
+- Halaman resmi: https://data.mendeley.com/datasets/dv5z3v2xyd/1
+- Lisensi pada halaman resmi: CC BY 4.0.
+- Pemeriksaan struktur dilakukan pada salinan CSV publik di GitHub: https://github.com/iAmVendetta1/MedInsight/blob/master/symbipredict_2022.csv.
+- **Batasan penting:** file resmi yang diunduh langsung dari Mendeley belum diverifikasi byte-per-byte. Sebelum integrasi, file resmi harus diunduh dan dibandingkan dengan salinan yang diaudit.
 
-## Ringkasan struktur
+## Struktur sumber
 - 4.961 baris data.
-- 132 kolom: 131 kolom gejala dan 1 kolom target `Prognosis`.
+- 132 kolom: 131 gejala dan 1 target `Prognosis`.
 - 41 label penyakit.
-- Setiap label memiliki 121 baris.
-- Setelah deduplikasi per label, hanya tersisa sekitar 5–10 pola gejala unik per penyakit.
+- 121 baris per label.
+- Deduplikasi berdasarkan 131 kolom sumber menghasilkan sekitar 5–10 pola unik per penyakit.
 
-## Kecocokan dengan CekSehat
-- Daftar penyakit CekSehat: 20 label.
-- 19 label cocok secara langsung setelah normalisasi huruf besar/kecil dan spasi.
-- Label tukak lambung perlu pemetaan eksplisit: CekSehat menggunakan `Peptic ulcer diseae`, sedangkan SymbiPredict menggunakan `Peptic Ulcer Disease`.
-- Dari 83 kolom sumber gejala yang dirujuk oleh `app/symptoms.py`, 81 tersedia pada CSV.
-- Dua kolom yang tidak ditemukan: `diarrhoea` dan `cold_hands_and_feets`. Kolom diare pada CSV bernama `Diarrhea`; pemetaan ejaan dapat dilakukan setelah diverifikasi. Kolom tangan/kaki dingin perlu ditinjau karena nama pada CSV adalah `ColdHandsAndFeet` dan perbedaan tersebut perlu diperiksa terhadap parser audit, bukan langsung dianggap tidak tersedia.
+## Pemetaan ke CekSehat
+- Seluruh 20 label CekSehat memiliki pasangan pada sumber setelah normalisasi nama.
+- Label CekSehat `Peptic ulcer diseae` (salah eja pada label aplikasi) perlu dipetakan eksplisit ke `Peptic Ulcer Disease`.
+- 76 ID gejala yang terdeteksi dari deklarasi `SYMPTOMS` dapat dipetakan ke kolom SymbiPredict setelah normalisasi nama kolom dan dua alias ejaan:
+  - `diarrhoea` aplikasi ke `Diarrhea` sumber.
+  - `cold_hands_and_feets` aplikasi ke `ColdHandsAndFeet` sumber.
+- Pemetaan final tetap harus diverifikasi dari file resmi dan implementasi preprocessing.
 
-## Temuan kualitas
-Setiap penyakit memiliki 121 baris, tetapi sebagian besar baris merupakan pengulangan pola yang sama. Setelah deduplikasi, jumlah pola unik per label hanya 5–10. Jadi, jumlah baris mentah tidak mencerminkan variasi gejala yang sebanding.
+## Perbandingan pola setelah proyeksi fitur aplikasi
+Berikut hasil perbandingan awal setelah memetakan kolom sumber ke fitur gejala aplikasi dan menggabungkan kolom alias dengan logika OR.
 
-Konsekuensi:
-1. Dataset berpotensi menambah jumlah baris tanpa menambah banyak informasi baru.
-2. Menggabungkan semua baris langsung dapat memberi bobot berlebih pada pola yang berulang.
-3. Diperlukan pemeriksaan pola unik, distribusi fitur, dan konflik label sebelum penggabungan.
-4. Dataset Testing.csv milik CekSehat harus tetap terpisah dan tidak boleh dipakai untuk menyusun data training tambahan.
+| Penyakit | Pola unik CekSehat | Baris sumber | Pola unik sumber | Pola sumber baru |
+|---|---:|---:|---:|---:|
+| Asma | 11 | 121 | 6 | 0 |
+| Selesma | 12 | 121 | 7 | 0 |
+| Pneumonia | 12 | 121 | 6 | 0 |
+| TBC | 12 | 121 | 7 | 0 |
+| GERD | 12 | 121 | 7 | 0 |
+| Gastroenteritis | 10 | 121 | 5 | 4 |
+| Tukak lambung | 11 | 121 | 6 | 0 |
+| Dengue | 12 | 121 | 8 | 0 |
+| Malaria | 10 | 121 | 8 | 7 |
+| Tifoid | 11 | 121 | 6 | 5 |
+| Cacar air | 12 | 121 | 6 | 0 |
+| Hepatitis A | 11 | 121 | 9 | 8 |
+| Jerawat | 6 | 121 | 5 | 1 |
+| Psoriasis | 12 | 121 | 7 | 0 |
+| Impetigo | 6 | 121 | 6 | 2 |
+| Infeksi jamur | 8 | 121 | 5 | 1 |
+| Diabetes | 12 | 121 | 6 | 0 |
+| Hipertensi | 9 | 121 | 6 | 0 |
+| Hipotiroid | 11 | 121 | 6 | 5 |
+| Migrain | 12 | 121 | 8 | 0 |
 
-## Keputusan
-**Belum digabungkan ke dataset utama dan belum ada perubahan model.**
+**Interpretasi:** dari 20 penyakit, hanya 7 yang memperoleh pola unik tambahan pada proyeksi fitur ini. Untuk 13 penyakit lain, pola SymbiPredict yang dipetakan sudah tercakup di pola CekSehat. Jumlah baris mentah 121 per kelas tidak berarti 121 contoh independen.
 
-Langkah sebelum integrasi:
-1. Unduh file resmi dari halaman Mendeley dan verifikasi checksum/struktur terhadap salinan yang diaudit.
-2. Buat tabel pemetaan label dan kolom gejala secara eksplisit.
-3. Bandingkan pola unik per penyakit dengan Training.csv CekSehat.
-4. Identifikasi pola duplikat lintas sumber dan konflik label.
-5. Jalankan evaluasi terpisah sebelum memutuskan apakah data layak ditambahkan.
+## Rekomendasi
+1. Jangan gabungkan seluruh 4.961 baris mentah.
+2. Unduh CSV resmi Mendeley dan verifikasi struktur/isi.
+3. Pertahankan hanya pola unik setelah proyeksi fitur CekSehat.
+4. Audit secara manual pola tambahan pada Gastroenteritis, Malaria, Typhoid, Hepatitis A, Acne, Impetigo, Fungal infection, dan Hypothyroidism.
+5. Periksa konflik label lintas penyakit setelah proyeksi fitur.
+6. Jangan menyentuh `Testing.csv`; gunakan hanya untuk evaluasi final yang independen.
+7. Baru setelah lolos audit, lakukan eksperimen terpisah pada branch dan bandingkan metrik dengan baseline.
 
-Dataset ini merupakan data penelitian untuk pemodelan gejala-penyakit, bukan bukti validasi klinis. Hasil prediksi tetap tidak boleh diperlakukan sebagai diagnosis medis.
+## Status
+Belum ada perubahan pada `Training.csv`, `Testing.csv`, model, atau aplikasi. Ini hanya audit awal. Dataset ini bukan validasi klinis dan tidak boleh dipakai untuk menyatakan akurasi diagnosis di dunia nyata.
