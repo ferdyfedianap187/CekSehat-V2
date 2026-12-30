@@ -220,9 +220,15 @@ def api_history_delete(conversation_id):
     if not session.get("user_id"):
         return jsonify({"error": "Login untuk menghapus riwayat."}), 401
     deleted = history_store.delete_conversation(session["user_id"], conversation_id)
+    active_reset = False
     if deleted and session.get("conversation_id") == conversation_id:
         session.pop("conversation_id", None)
-    return jsonify({"deleted": deleted}), (200 if deleted else 404)
+        session_store.delete(session.pop("sid", ""))
+        fresh = initial_chat_state()
+        store(fresh)
+        active_reset = True
+    return jsonify({"deleted": deleted, "active_reset": active_reset,
+                    "messages": fresh["chat_messages"] if active_reset else []}), (200 if deleted else 404)
 
 
 @main.route("/skrining", methods=["GET"])
