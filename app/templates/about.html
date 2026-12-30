@@ -55,7 +55,7 @@
         </button>
         <div class="cs-model-badge"><strong>Tentang CekSehat</strong></div>
       </div>
-      <a class="about-top-link" href="{{ url_for('main.home') }}">Mulai skrining <span aria-hidden="true">→</span></a>
+      <a class="about-top-link" href="{{ url_for('main.home') }}">Buka halaman skrining</a>
     </header>
     <div class="about-scroll">
       <div class="about-content">
@@ -140,28 +140,23 @@
           <details><summary>Apakah hasilnya selalu akurat?</summary><p>Tidak ada jaminan hasil selalu tepat. Sistem memiliki keterbatasan data dan belum divalidasi secara klinis.</p></details>
         </section>
 
-        <section class="about-cta"><div><span>SIAP MEMULAI?</span><h2>Kenali keluhanmu dengan lebih terarah.</h2><p>Mulai percakapan singkat bersama CekSehat.</p></div><a class="button" href="{{ url_for('main.home') }}">Mulai skrining <span aria-hidden="true">→</span></a></section>
+        
+        <section class="about-section about-team">
+          <div class="about-section-heading"><span>09 / TIM PENGEMBANG</span><h2>Dikembangkan sebagai tugas akhir mata kuliah Kecerdasan Buatan.</h2><p>Aplikasi CekSehat disusun oleh mahasiswa Program Studi Informatika, Institut Teknologi Nasional Bandung (ITENAS), sebagai bagian dari tugas akhir mata kuliah Kecerdasan Buatan.</p></div>
+          <div class="about-team-list">
+            <article><span class="about-team-index">01</span><div><h3>Ferdy Fediana Putra</h3><p>152024164</p></div></article>
+            <article><span class="about-team-index">02</span><div><h3>Bintang Pria Nugraha</h3><p>152024137</p></div></article>
+            <article><span class="about-team-index">03</span><div><h3>Dafa Ijlal Rabbani</h3><p>152024140</p></div></article>
+            <article><span class="about-team-index">04</span><div><h3>Hafidz Hasan Sunandar</h3><p>152024155</p></div></article>
+          </div>
+          <p class="about-team-note">Program Studi Informatika · Institut Teknologi Nasional Bandung</p>
+        </section>
+
+        <section class="about-cta"><div><span>COBA APLIKASI</span><h2>Silakan mulai skrining jika ingin mencoba aplikasi.</h2><p>Mulai percakapan singkat bersama CekSehat.</p></div><a class="button" href="{{ url_for('main.home') }}">Mulai skrining <span aria-hidden="true">→</span></a></section>
         <footer class="about-footer">© CekSehat · Skrining awal untuk membantu, bukan menggantikan tenaga kesehatan.</footer>
       </div>
     </div>
   </section>
 </div>
-<script>
-(function () {
-  var layout = document.getElementById("aboutLayout");
-  var toggle = document.getElementById("sidebarToggle");
-  var close = document.getElementById("sidebarClose");
-  var backdrop = document.getElementById("sidebarBackdrop");
-  if (!layout) return;
-  function setOpen(open) {
-    layout.classList.toggle("is-sidebar-collapsed", !open);
-    layout.classList.toggle("is-sidebar-open", open && window.matchMedia("(max-width: 760px)").matches);
-    if (toggle) toggle.setAttribute("aria-expanded", String(open));
-  }
-  if (toggle) toggle.addEventListener("click", function () { setOpen(layout.classList.contains("is-sidebar-collapsed")); });
-  if (close) close.addEventListener("click", function () { setOpen(false); });
-  if (backdrop) backdrop.addEventListener("click", function () { setOpen(false); });
-  window.addEventListener("resize", function () { if (!window.matchMedia("(max-width: 760px)").matches) layout.classList.remove("is-sidebar-open"); });
-})();
-</script>
+
 {% endblock %}
