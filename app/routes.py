@@ -208,6 +208,12 @@ def login():
 
 
 
+@main.route("/tentang")
+def about():
+    user_id = session.get("user_id")
+    return render_template("about.html", user_profile=history_store.get_user(user_id) if user_id else None)
+
+
 @main.route("/akun/profil", methods=["GET", "POST"])
 def account_profile():
     if not session.get("user_id"):
