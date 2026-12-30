@@ -17,6 +17,9 @@ def create_app(test_config=None):
     )
     app.config.update(test_config or {})
 
+    from . import history_store
+    history_store.init_db()
+
     from .predict import load_model
     load_model()  # gagal saat start, bukan di tengah percakapan
 
