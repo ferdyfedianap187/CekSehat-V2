@@ -12,7 +12,7 @@ def csrf(client, path="/akun/daftar"):
 def test_guest_can_use_app_and_account_can_save_history(client):
     response = client.get("/")
     assert response.status_code == 200
-    assert b"Login untuk menyimpan riwayat" in response.data
+    assert b"Belum login" in response.data
 
     token = csrf(client)
     email = "history-" + uuid4().hex + "@example.com"
