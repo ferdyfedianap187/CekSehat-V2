@@ -14,6 +14,7 @@
 </head>
 <body>
     <a class="skip-link" href="#main">Lewati ke konten</a>
+    {% block site_header %}
     <header class="site-header">
         <div class="header-inner">
             <a class="brand" href="{{ url_for('main.home') }}" aria-label="CekSehat, beranda">
@@ -22,7 +23,9 @@
             </a>
         </div>
     </header>
+    {% endblock %}
     <main id="main" class="site-main">{% block content %}{% endblock %}</main>
+    {% block site_footer %}
     <footer class="site-footer">
         <div class="footer-inner">
             <a class="brand footer-brand" href="{{ url_for('main.home') }}">
@@ -33,5 +36,6 @@
             <p class="footer-copy">© CekSehat · Skrining awal untuk membantu, bukan menggantikan tenaga kesehatan.</p>
         </div>
     </footer>
+    {% endblock %}
 </body>
 </html>

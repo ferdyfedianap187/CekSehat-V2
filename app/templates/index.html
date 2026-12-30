@@ -11,117 +11,170 @@
 </span>
 {% endmacro %}
 {% block title %}{% if tahap == 'awal' %}CekSehat — Asisten Skrining Kesehatan{% else %}Skrining — CekSehat{% endif %}{% endblock %}
+{% block site_header %}{% if tahap != 'awal' %}{{ super() }}{% endif %}{% endblock %}
+{% block site_footer %}{% if tahap != 'awal' %}{{ super() }}{% endif %}{% endblock %}
 {% block content %}
 {% if tahap == "awal" %}
-<section class="chat-workspace" aria-label="Asisten Skrining CekSehat">
-    <div class="chat-shell" id="chatApp"
-         data-chat-url="{{ url_for('main.api_chat') }}"
-         data-reset-url="{{ url_for('main.api_chat_reset') }}"
-         data-result-url="{{ url_for('main.hasil') }}"
-         data-csrf="{{ csrf_token() }}"
-         data-stage="{{ chat_stage|default('awal') }}">
+<div class="chatgpt-layout" id="chatApp"
+     data-chat-url="{{ url_for('main.api_chat') }}"
+     data-reset-url="{{ url_for('main.api_chat_reset') }}"
+     data-result-url="{{ url_for('main.hasil') }}"
+     data-csrf="{{ csrf_token() }}"
+     data-stage="{{ chat_stage|default('awal') }}">
 
-        <div class="chat-shell-head">
-            <div class="chat-head-left">
-                <span class="chat-status-dot" aria-hidden="true"></span>
-                <strong>Asisten Skrining CekSehat</strong>
+    <aside class="cs-sidebar" id="csSidebar" aria-label="Sidebar CekSehat">
+        <div class="sidebar-top">
+            <a class="brand sidebar-brand" href="{{ url_for('main.home') }}" aria-label="CekSehat, beranda">
+                <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 5v22M5 16h22"/></svg></span>
+                <span>Cek<span>Sehat</span></span>
+            </a>
+            <button type="button" class="sidebar-close" id="sidebarClose" aria-label="Tutup sidebar">✕</button>
+        </div>
+
+        <button type="button" class="new-screening-btn" id="chatResetBtn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Skrining Baru</span>
+        </button>
+
+        <nav class="sidebar-nav" aria-label="Navigasi sederhana">
+            <a href="{{ url_for('main.home') }}" class="sidebar-link is-active" data-focus-chat>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span>Asisten Skrining</span>
+            </a>
+            <a href="tel:119" class="sidebar-link">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 2.17c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <span>Darurat Medis · 119</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="sidebar-info-card">
+                <strong>Tentang CekSehat</strong>
+                <p>Skrining awal berbasis NLP &amp; Machine Learning untuk 20 kondisi kesehatan dewasa.</p>
+                <p class="sidebar-privacy">Sesi bersifat sementara, tidak disimpan permanen, dan bukan pengganti dokter.</p>
             </div>
-            <div class="chat-head-right">
+        </div>
+    </aside>
+
+    <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+    <div class="cs-main">
+        <header class="cs-topbar">
+            <div class="cs-topbar-left">
+                <button type="button" class="sidebar-toggle-btn" id="sidebarToggle" aria-controls="csSidebar" aria-expanded="true" aria-label="Buka atau tutup sidebar">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg>
+                </button>
+                <div class="cs-model-badge">
+                    <strong>CekSehat</strong>
+                    <span>Skrining Awal</span>
+                </div>
+            </div>
+            <div class="cs-topbar-right">
+                <span class="chat-status-dot" aria-hidden="true"></span>
                 <span class="chat-stage-label" id="chatStageLabel">
                     {% if chat_stage == 'tanya' %}Pertanyaan Lanjutan • Aktif
                     {% elif chat_stage == 'selesai' %}Skrining Selesai
-                    {% else %}Skrining Awal • Siap Membantu{% endif %}
+                    {% else %}Siap Membantu{% endif %}
                 </span>
-                <button type="button" class="chat-reset-btn" id="chatResetBtn" title="Mulai percakapan baru">Sesi Baru</button>
             </div>
-        </div>
+        </header>
 
-        <div class="chat-scroll" id="chatMessages" role="log" aria-live="polite" aria-label="Riwayat percakapan">
-            {% for msg in chat_messages %}
-                {% if msg.role == "user" %}
+        <div class="cs-messages-wrap" id="chatScrollWrap">
+            <div class="cs-messages" id="chatMessages" role="log" aria-live="polite" aria-label="Riwayat percakapan">
+                {% for msg in chat_messages %}
+                    {% if msg.role == "user" %}
+                    <div class="chat-row is-user">
+                        <div class="chat-msg-user">{{ msg.text }}</div>
+                    </div>
+                    {% else %}
+                    <div class="chat-row is-bot">
+                        <span class="chat-avatar" aria-hidden="true">CS</span>
+                        <div class="chat-msg-bot{% if msg.kind == 'emergency' %} is-emergency{% endif %}">
+                            {% if msg.kicker %}
+                            <div class="chat-kicker">{{ msg.kicker }}</div>
+                            {% endif %}
+                            <p class="chat-text">{{ msg.text }}</p>
+                            {% if msg.kind == "welcome" and chat_messages|length == 1 %}
+                            <div class="chat-starter-chips">
+                                <button type="button" class="starter-chip" data-starter="Saya demam dan batuk sejak kemarin">Demam &amp; batuk</button>
+                                <button type="button" class="starter-chip" data-starter="Kepala terasa pusing dan sakit berdenyut">Sakit kepala</button>
+                                <button type="button" class="starter-chip" data-starter="Perut terasa mual dan nyeri sejak pagi">Mual &amp; nyeri perut</button>
+                            </div>
+                            {% elif msg.kind == "question" and loop.last and chat_stage == "tanya" %}
+                            <div class="chat-quick-replies" data-qid="{{ msg.qid }}">
+                                <button type="button" class="quick-reply is-primary" data-answer="ya">Ya, saya alami</button>
+                                <button type="button" class="quick-reply" data-answer="tidak">Tidak</button>
+                                <button type="button" class="quick-reply" data-answer="tidak_yakin">Tidak yakin</button>
+                            </div>
+                            {% elif msg.kind == "emergency" and msg.emergency %}
+                            <div class="chat-emergency-box" role="alert">
+                                <strong>Tanda bahaya terdeteksi — segera cari pertolongan medis (119 / 112 / IGD terdekat).</strong>
+                                <ul>
+                                    {% for t in msg.emergency.tanda %}<li>{{ t }}</li>{% endfor %}
+                                </ul>
+                                {% if msg.emergency.jiwa %}
+                                <p>Hubungi <strong>119 lalu tekan 8</strong> (Healing119, Kementerian Kesehatan).</p>
+                                {% endif %}
+                                <div class="chat-emergency-actions">
+                                    <a class="button button-small emergency-button" href="tel:119">Hubungi 119</a>
+                                    <a class="button button-small button-quiet" href="tel:112">Hubungi 112</a>
+                                </div>
+                            </div>
+                            {% elif msg.kind == "result" and msg.result %}
+                            <div class="chat-result-box">
+                                {% if msg.result.ok %}
+                                <div class="chat-result-title">{{ msg.result.utama.name }}</div>
+                                <p class="chat-result-summary">{{ msg.result.utama.summary }}</p>
+                                <div class="chat-result-advice {% if msg.result.utama.care == 'segera' %}is-urgent{% endif %}">
+                                    <strong>{% if msg.result.utama.care == 'segera' %}Sebaiknya periksa hari ini:{% else %}Saran tindak lanjut:{% endif %}</strong>
+                                    {{ msg.result.utama.advice }}
+                                </div>
+                                {% if msg.result.cocok %}
+                                <p class="chat-result-meta"><strong>Gejala cocok:</strong> {{ msg.result.cocok|join(', ') }}</p>
+                                {% endif %}
+                                {% else %}
+                                <div class="chat-result-title">Skrining belum dapat memberikan hasil yang memadai</div>
+                                <p class="chat-result-summary">{{ msg.result.alasan|join(' ') }}</p>
+                                {% endif %}
+                                <p class="chat-result-disclaimer">Informasi ini merupakan skrining awal, bukan diagnosis medis.</p>
+                                <div class="chat-result-actions">
+                                    <a class="button button-small" href="{{ url_for('main.hasil') }}">Lihat ringkasan lengkap</a>
+                                    <button type="button" class="button button-small button-quiet" data-reset-chat>Skrining baru</button>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                {% endfor %}
+                {% if keluhan %}
                 <div class="chat-row is-user">
-                    <div class="chat-msg-user">{{ msg.text }}</div>
+                    <div class="chat-msg-user">{{ keluhan }}</div>
                 </div>
-                {% else %}
+                {% endif %}
+                {% if galat %}
                 <div class="chat-row is-bot">
                     <span class="chat-avatar" aria-hidden="true">CS</span>
-                    <div class="chat-msg-bot{% if msg.kind == 'emergency' %} is-emergency{% endif %}">
-                        {% if msg.kicker %}
-                        <div class="chat-kicker">{{ msg.kicker }}</div>
-                        {% endif %}
-                        <p class="chat-text">{{ msg.text }}</p>
-                        {% if msg.kind == "question" and loop.last and chat_stage == "tanya" %}
-                        <div class="chat-quick-replies" data-qid="{{ msg.qid }}">
-                            <button type="button" class="quick-reply is-primary" data-answer="ya">Ya, saya alami</button>
-                            <button type="button" class="quick-reply" data-answer="tidak">Tidak</button>
-                            <button type="button" class="quick-reply" data-answer="tidak_yakin">Tidak yakin</button>
-                        </div>
-                        {% elif msg.kind == "emergency" and msg.emergency %}
-                        <div class="chat-emergency-box" role="alert">
-                            <strong>Tanda bahaya terdeteksi — segera cari pertolongan medis (119 / 112 / IGD terdekat).</strong>
-                            <ul>
-                                {% for t in msg.emergency.tanda %}<li>{{ t }}</li>{% endfor %}
-                            </ul>
-                            {% if msg.emergency.jiwa %}
-                            <p>Hubungi <strong>119 lalu tekan 8</strong> (Healing119, Kementerian Kesehatan).</p>
-                            {% endif %}
-                            <div class="chat-emergency-actions">
-                                <a class="button button-small emergency-button" href="tel:119">Hubungi 119</a>
-                                <a class="button button-small button-quiet" href="tel:112">Hubungi 112</a>
-                            </div>
-                        </div>
-                        {% elif msg.kind == "result" and msg.result %}
-                        <div class="chat-result-box">
-                            {% if msg.result.ok %}
-                            <div class="chat-result-title">{{ msg.result.utama.name }}</div>
-                            <p class="chat-result-summary">{{ msg.result.utama.summary }}</p>
-                            <div class="chat-result-advice {% if msg.result.utama.care == 'segera' %}is-urgent{% endif %}">
-                                <strong>{% if msg.result.utama.care == 'segera' %}Sebaiknya periksa hari ini:{% else %}Saran tindak lanjut:{% endif %}</strong>
-                                {{ msg.result.utama.advice }}
-                            </div>
-                            {% if msg.result.cocok %}
-                            <p class="chat-result-meta"><strong>Gejala cocok:</strong> {{ msg.result.cocok|join(', ') }}</p>
-                            {% endif %}
-                            {% else %}
-                            <div class="chat-result-title">Skrining belum dapat memberikan hasil yang memadai</div>
-                            <p class="chat-result-summary">{{ msg.result.alasan|join(' ') }}</p>
-                            {% endif %}
-                            <p class="chat-result-disclaimer">Informasi ini merupakan skrining awal, bukan diagnosis medis.</p>
-                            <div class="chat-result-actions">
-                                <a class="button button-small" href="{{ url_for('main.hasil') }}">Lihat ringkasan lengkap</a>
-                                <button type="button" class="button button-small button-quiet" data-reset-chat>Skrining baru</button>
-                            </div>
-                        </div>
-                        {% endif %}
+                    <div class="chat-msg-bot" role="alert">
+                        <p class="chat-text">{{ galat }}</p>
                     </div>
                 </div>
                 {% endif %}
-            {% endfor %}
-            {% if keluhan %}
-            <div class="chat-row is-user">
-                <div class="chat-msg-user">{{ keluhan }}</div>
             </div>
-            {% endif %}
-            {% if galat %}
-            <div class="chat-row is-bot">
-                <span class="chat-avatar" aria-hidden="true">CS</span>
-                <div class="chat-msg-bot" role="alert">
-                    <p class="chat-text">{{ galat }}</p>
-                </div>
-            </div>
-            {% endif %}
         </div>
 
-        <form class="chat-input-bar" id="chatForm" action="{{ url_for('main.skrining') }}" method="POST">
-            {{ csrf() }}
-            <label class="sr-only" for="keluhan">Ketik keluhan atau jawaban Anda</label>
-            <textarea id="keluhan" name="keluhan" rows="1" maxlength="{{ max_chars }}"
-                      placeholder="Ketik keluhan (misal: saya demam, batuk, tapi tidak flu)..." required></textarea>
-            <button class="chat-send-btn" id="chatSendBtn" type="submit">Kirim</button>
-        </form>
+        <div class="cs-composer-wrap">
+            <form class="chat-input-bar" id="chatForm" action="{{ url_for('main.skrining') }}" method="POST">
+                {{ csrf() }}
+                <label class="sr-only" for="keluhan">Ketik keluhan atau jawaban Anda</label>
+                <textarea id="keluhan" name="keluhan" rows="1" maxlength="{{ max_chars }}"
+                          placeholder="Ceritakan keluhanmu di sini (Enter untuk kirim, Shift+Enter baris baru)..." required></textarea>
+                <button class="chat-send-btn" id="chatSendBtn" type="submit">Kirim</button>
+            </form>
+            <p class="chat-footer-note">CekSehat mencakup 20 kondisi dewasa · Bukan diagnosis medis · Darurat hubungi <strong>119</strong> / <strong>112</strong></p>
+        </div>
     </div>
-    <p class="chat-footer-note">CekSehat mencakup 20 kondisi untuk orang dewasa · Bukan pengganti dokter · Darurat hubungi <strong>119</strong> / <strong>112</strong></p>
-</section>
+</div>
 {% else %}
 <section class="flow-shell">
     <div class="flow-heading">

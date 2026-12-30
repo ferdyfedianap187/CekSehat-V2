@@ -287,24 +287,47 @@
     var resultUrl = app.getAttribute("data-result-url");
     var csrf = app.getAttribute("data-csrf");
     var messagesEl = document.getElementById("chatMessages");
+    var scrollWrap = document.getElementById("chatScrollWrap") || messagesEl;
     var stageLabel = document.getElementById("chatStageLabel");
     var form = document.getElementById("chatForm");
     var input = document.getElementById("keluhan");
     var sendBtn = document.getElementById("chatSendBtn");
     var resetBtn = document.getElementById("chatResetBtn");
+    var sidebarToggle = document.getElementById("sidebarToggle");
+    var sidebarClose = document.getElementById("sidebarClose");
+    var sidebarBackdrop = document.getElementById("sidebarBackdrop");
     var busy = false;
 
     function scrollToBottom() {
-      if (messagesEl) {
-        messagesEl.scrollTop = messagesEl.scrollHeight;
+      if (scrollWrap) {
+        scrollWrap.scrollTop = scrollWrap.scrollHeight;
       }
     }
 
     function autoResize() {
       if (!input) return;
       input.style.height = "auto";
-      var next = Math.min(Math.max(input.scrollHeight, 46), 150);
+      var next = Math.min(Math.max(input.scrollHeight, 42), 150);
       input.style.height = next + "px";
+    }
+
+    function closeMobileSidebar() {
+      app.classList.remove("is-sidebar-open");
+      if (sidebarToggle && window.innerWidth <= 820) {
+        sidebarToggle.setAttribute("aria-expanded", "false");
+      }
+    }
+
+    function toggleSidebar() {
+      if (window.innerWidth <= 820) {
+        var open = !app.classList.contains("is-sidebar-open");
+        app.classList.toggle("is-sidebar-open", open);
+        if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      } else {
+        var collapsed = !app.classList.contains("is-sidebar-collapsed");
+        app.classList.toggle("is-sidebar-collapsed", collapsed);
+        if (sidebarToggle) sidebarToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+      }
     }
 
     function updateStageLabel(stage) {
@@ -351,7 +374,20 @@
         }
         bubble.appendChild(el("p", "chat-text", msg.text));
 
-        if (msg.kind === "question" && isLast && stage === "tanya") {
+        if (msg.kind === "welcome" && messages.length === 1) {
+          var starters = el("div", "chat-starter-chips");
+          [
+            { text: "Demam & batuk", val: "Saya demam dan batuk sejak kemarin" },
+            { text: "Sakit kepala", val: "Kepala terasa pusing dan sakit berdenyut" },
+            { text: "Mual & nyeri perut", val: "Perut terasa mual dan nyeri sejak pagi" },
+          ].forEach(function (item) {
+            var sBtn = el("button", "starter-chip", item.text);
+            sBtn.type = "button";
+            sBtn.setAttribute("data-starter", item.val);
+            starters.appendChild(sBtn);
+          });
+          bubble.appendChild(starters);
+        } else if (msg.kind === "question" && isLast && stage === "tanya") {
           var qr = el("div", "chat-quick-replies");
           qr.setAttribute("data-qid", msg.qid || "");
           [
@@ -596,6 +632,11 @@
 
     if (messagesEl) {
       messagesEl.addEventListener("click", function (e) {
+        var stBtn = e.target.closest(".starter-chip[data-starter]");
+        if (stBtn) {
+          sendTurn(stBtn.getAttribute("data-starter"), null);
+          return;
+        }
         var qrBtn = e.target.closest(".quick-reply[data-answer]");
         if (qrBtn) {
           sendTurn("", qrBtn.getAttribute("data-answer"));
@@ -609,7 +650,37 @@
     }
 
     if (resetBtn) {
-      resetBtn.addEventListener("click", resetChat);
+      resetBtn.addEventListener("click", function () {
+        closeMobileSidebar();
+        resetChat();
+      });
+    }
+
+    if (sidebarToggle) {
+      sidebarToggle.addEventListener("click", toggleSidebar);
+    }
+
+    if (sidebarClose) {
+      sidebarClose.addEventListener("click", closeMobileSidebar);
+    }
+
+    if (sidebarBackdrop) {
+      sidebarBackdrop.addEventListener("click", closeMobileSidebar);
+    }
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && app.classList.contains("is-sidebar-open")) {
+        closeMobileSidebar();
+      }
+    });
+
+    var focusChatLink = app.querySelector("[data-focus-chat]");
+    if (focusChatLink) {
+      focusChatLink.addEventListener("click", function (e) {
+        e.preventDefault();
+        closeMobileSidebar();
+        if (input) input.focus();
+      });
     }
 
     scrollToBottom();
