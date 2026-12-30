@@ -766,6 +766,25 @@
     scrollToBottom();
   }
 
+  function initProfilePhoto() {
+    var input = document.getElementById("avatar");
+    var preview = document.getElementById("avatarPreview");
+    var fallback = document.getElementById("avatarFallback");
+    if (!input || !preview) return;
+    input.addEventListener("change", function () {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        input.value = "";
+        window.alert("Ukuran foto maksimal 2 MB.");
+        return;
+      }
+      preview.src = URL.createObjectURL(file);
+      preview.hidden = false;
+      if (fallback) fallback.hidden = true;
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     initProfilePhoto();
     initMobileNav();
