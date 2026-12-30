@@ -49,7 +49,7 @@
 
         <div class="sidebar-footer">
             {% if user_profile %}
-            <a class="sidebar-profile" href="{{ url_for('main.profile') }}" aria-label="Buka profil {{ user_profile.display_name }}">
+            <a class="sidebar-profile" href="{{ url_for('main.account_profile') }}" aria-label="Buka profil {{ user_profile.display_name }}">
                 {% if user_profile.avatar_filename %}
                 <img class="sidebar-avatar" src="{{ url_for('main.profile_avatar', filename=user_profile.avatar_filename) }}" alt="Foto profil">
                 {% else %}
