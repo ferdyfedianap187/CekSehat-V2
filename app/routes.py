@@ -1,6 +1,12 @@
+import os
 import secrets
+from io import BytesIO
+from pathlib import Path
+from uuid import uuid4
 
-from flask import Blueprint, abort, jsonify, redirect, render_template, request, session, url_for
+from PIL import Image, UnidentifiedImageError
+
+from flask import Blueprint, abort, current_app, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 
 from . import MAX_COMPLAINT_CHARS, session_store
 from . import history_store
@@ -81,6 +87,7 @@ def home():
         llm_configured=is_llm_configured(),
         llm_consent=bool(chat_state.get("llm_consent", False)),
         user_email=history_store.email_for(session["user_id"]) if session.get("user_id") else None,
+        user_profile=history_store.get_user(session["user_id"]) if session.get("user_id") else None,
     )
 
 
@@ -157,7 +164,7 @@ def api_chat_reset():
 def register():
     if request.method == "POST":
         try:
-            user_id = history_store.create_user(request.form.get("email", ""), request.form.get("password", ""))
+            user_id = history_store.create_user(request.form.get("email", ""), request.form.get("password", ""), request.form.get("display_name", ""))
         except ValueError as exc:
             return render_template("auth.html", mode="register", error=str(exc)), 400
         session.clear()
@@ -185,6 +192,56 @@ def login():
             store(initial_chat_state())
         return redirect(url_for("main.home"))
     return render_template("auth.html", mode="login", error=None)
+
+
+
+@main.route("/akun/profil", methods=["GET", "POST"])
+def profile():
+    if not session.get("user_id"):
+        return redirect(url_for("main.login"))
+    user = history_store.get_user(session["user_id"])
+    error = None
+    if request.method == "POST":
+        avatar_filename = None
+        upload = request.files.get("avatar")
+        if upload and upload.filename:
+            try:
+                raw = upload.read(2 * 1024 * 1024 + 1)
+                if len(raw) > 2 * 1024 * 1024:
+                    raise ValueError("Ukuran foto maksimal 2 MB.")
+                image = Image.open(BytesIO(raw))
+                image.verify()
+                image = Image.open(BytesIO(raw)).convert("RGB")
+                image.thumbnail((512, 512))
+                avatar_filename = uuid4().hex + ".jpg"
+                folder = Path(current_app.instance_path) / "avatars"
+                folder.mkdir(parents=True, exist_ok=True)
+                image.save(folder / avatar_filename, format="JPEG", quality=88, optimize=True)
+            except (UnidentifiedImageError, OSError):
+                error = "File harus berupa gambar JPG, PNG, atau WebP yang valid."
+            except ValueError as exc:
+                error = str(exc)
+        if not error:
+            try:
+                history_store.update_profile(
+                    session["user_id"], request.form.get("email", ""),
+                    request.form.get("display_name", ""), request.form.get("bio", ""),
+                    avatar_filename,
+                )
+                return redirect(url_for("main.home"))
+            except ValueError as exc:
+                error = str(exc)
+        user = history_store.get_user(session["user_id"])
+    return render_template("profile.html", user=user, error=error)
+
+
+@main.route("/akun/avatar/<filename>")
+def profile_avatar(filename):
+    if not session.get("user_id"):
+        abort(404)
+    if not filename.endswith(".jpg") or "/" in filename or chr(92) in filename:
+        abort(404)
+    return send_from_directory(Path(current_app.instance_path) / "avatars", filename)
 
 
 @main.route("/akun/logout", methods=["POST"])
