@@ -176,9 +176,8 @@ def initial_chat_state():
                 "role": "bot",
                 "kind": "welcome",
                 "text": (
-                    "Halo! Selamat datang di CekSehat. Ceritakan keluhan yang sedang kamu rasakan "
-                    "dengan bahasa sehari-hari (misalnya: \"saya demam dan batuk sejak kemarin\"). "
-                    "Saya akan menganalisisnya dan mengajukan beberapa pertanyaan singkat."
+                    "Halo! Selamat datang di CekSehat. Ceritakan keluhan kesehatan yang sedang kamu alami. "
+                    "Saya akan membantu mengidentifikasi gejala dan melakukan skrining awal melalui beberapa pertanyaan terarah."
                 ),
             }
         ],

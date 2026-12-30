@@ -374,20 +374,7 @@
         }
         bubble.appendChild(el("p", "chat-text", msg.text));
 
-        if (msg.kind === "welcome" && messages.length === 1) {
-          var starters = el("div", "chat-starter-chips");
-          [
-            { text: "Demam & batuk", val: "Saya demam dan batuk sejak kemarin" },
-            { text: "Sakit kepala", val: "Kepala terasa pusing dan sakit berdenyut" },
-            { text: "Mual & nyeri perut", val: "Perut terasa mual dan nyeri sejak pagi" },
-          ].forEach(function (item) {
-            var sBtn = el("button", "starter-chip", item.text);
-            sBtn.type = "button";
-            sBtn.setAttribute("data-starter", item.val);
-            starters.appendChild(sBtn);
-          });
-          bubble.appendChild(starters);
-        } else if (msg.kind === "question" && isLast && stage === "tanya") {
+        if (msg.kind === "question" && isLast && stage === "tanya") {
           var qr = el("div", "chat-quick-replies");
           qr.setAttribute("data-qid", msg.qid || "");
           [
