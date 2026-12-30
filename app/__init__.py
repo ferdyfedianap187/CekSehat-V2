@@ -13,7 +13,7 @@ def create_app(test_config=None):
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.environ.get("CEKSEHAT_HTTPS") == "1",
-        MAX_CONTENT_LENGTH=16 * 1024,
+        MAX_CONTENT_LENGTH=3 * 1024 * 1024,
     )
     app.config.update(test_config or {})
 
