@@ -189,6 +189,7 @@ def login():
 @main.route("/akun/logout", methods=["POST"])
 def logout():
     persist_history(current())
+    session_store.delete(session.pop("sid", ""))
     session.clear()
     return redirect(url_for("main.home"))
 
