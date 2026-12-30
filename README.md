@@ -22,7 +22,9 @@ Buka http://127.0.0.1:5000. Di Linux/macOS: `python3.11 -m venv .venv && source 
 | `CEKSEHAT_HTTPS=1` | Cookie hanya dikirim lewat HTTPS |
 | `CEKSEHAT_DEBUG=1` | Mode debug; jangan dipakai di server yang bisa diakses orang lain |
 
-`python run.py` adalah server pengembangan. Data percakapan disimpan di memori satu proses.
+`python run.py` adalah server pengembangan. Pengguna dapat memakai skrining sebagai tamu tanpa akun. Login/daftar bersifat opsional; setelah login, percakapan disimpan otomatis ke SQLite di `instance/ceksehat.sqlite3` dan dapat dibuka dari browser/perangkat lain yang mengakses instalasi server yang sama. Tamu tidak memiliki riwayat lintas perangkat. Folder `instance/` dan berkas database diabaikan Git karena berisi data pribadi.
+
+Untuk deployment multi-instance, gunakan database bersama (misalnya PostgreSQL) dan penyimpanan persisten. SQLite lokal ditujukan untuk pengembangan atau satu instance. Gunakan HTTPS, `CEKSEHAT_SECRET_KEY` yang tetap dan rahasia, backup terenkripsi, serta kebijakan retensi/penghapusan data sebelum menyimpan data pengguna sungguhan.
 
 ## Melatih ulang, audit, dan pengujian
 
