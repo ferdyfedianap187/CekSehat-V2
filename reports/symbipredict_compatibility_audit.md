@@ -52,9 +52,9 @@ Pola sumber dibandingkan setelah kedua dataset diproyeksikan ke 76 fitur aplikas
 | Hipertensi | 9 | 6 | 6 | 0 |
 | Hipotiroid | 12 | 6 | 6 | 0 |
 | Migrain | 12 | 8 | 8 | 0 |
-| **Total** | **218** | **130** | **127** | **3** |
+| **Total** | **218** | **130** | **126** | **4** |
 
-Catatan: total pola unik CekSehat per label adalah 218; pola unik sumber per label adalah 130. SymbiPredict hanya memberi **3 pola unik tambahan** pada proyeksi fitur ini: 1 untuk Acne, 2 untuk Impetigo, dan 1 untuk Fungal Infection. Koreksi: jumlah tambahan adalah **4 pola** (Acne 1, Impetigo 2, Fungal Infection 1); total pola sumber yang sudah ada adalah 126, bukan 127. Angka tabel per penyakit adalah acuan utama.
+Catatan: total pola unik CekSehat per label adalah 218; pola unik sumber per label adalah 130. SymbiPredict memberi **4 pola unik tambahan** pada proyeksi fitur ini: 1 untuk Acne, 2 untuk Impetigo, dan 1 untuk Fungal Infection. Sebanyak 126 pola sumber sudah ditemukan di Training.csv CekSehat.
 
 ## Keputusan
 **SymbiPredict tidak direkomendasikan untuk digabungkan secara massal.** Dari 2.420 baris untuk 20 penyakit, hanya 4 pola baru yang tidak ditemukan pada Training.csv CekSehat setelah pemetaan fitur. Menambah 121 baris per kelas akan memberi kesan dataset membesar, padahal hampir semua polanya sudah ada.
