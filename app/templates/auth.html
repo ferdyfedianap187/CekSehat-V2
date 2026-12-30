@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ "Daftar" if mode == "register" else "Login" }} · CekSehat{% endblock %}
+{% block content %}
+<section class="auth-shell">
+  <div class="auth-card">
+    <a class="auth-brand" href="{{ url_for('main.home') }}">CekSehat</a>
+    <h1>{{ "Buat akun" if mode == "register" else "Masuk ke CekSehat" }}</h1>
+    <p>{{ "Daftar untuk menyimpan dan membuka riwayat skrining dari perangkat lain." if mode == "register" else "Masuk untuk melihat riwayat skrining yang tersimpan." }}</p>
+    {% if error %}<div class="auth-error" role="alert">{{ error }}</div>{% endif %}
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" required maxlength="254">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" required minlength="{{ 8 if mode == 'register' else 1 }}">
+      <button class="button button-primary" type="submit">{{ "Daftar" if mode == "register" else "Login" }}</button>
+    </form>
+    {% if mode == "register" %}
+      <p class="auth-switch">Sudah punya akun? <a href="{{ url_for('main.login') }}">Login</a></p>
+    {% else %}
+      <p class="auth-switch">Belum punya akun? <a href="{{ url_for('main.register') }}">Daftar</a></p>
+    {% endif %}
+    <a class="auth-back" href="{{ url_for('main.home') }}">Kembali ke CekSehat</a>
+  </div>
+</section>
+{% endblock %}
