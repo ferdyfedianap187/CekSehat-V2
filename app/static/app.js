@@ -766,6 +766,21 @@
     scrollToBottom();
   }
 
+  function initSidebarProfileMenu() {
+    var menus = document.querySelectorAll(".sidebar-profile-menu");
+    if (!menus.length) return;
+    document.addEventListener("click", function (event) {
+      menus.forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute("open");
+      });
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        menus.forEach(function (menu) { menu.removeAttribute("open"); });
+      }
+    });
+  }
+
   function initProfilePhoto() {
     var input = document.getElementById("avatar");
     var preview = document.getElementById("avatarPreview");
@@ -787,6 +802,7 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     initProfilePhoto();
+    initSidebarProfileMenu();
     initMobileNav();
     initChatApp();
     initComposer();
