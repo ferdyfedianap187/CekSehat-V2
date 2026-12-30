@@ -178,7 +178,7 @@ def login():
         session.clear()
         session["user_id"] = user_id
         session["csrf"] = secrets.token_urlsafe(24)
-        if guest_state and guest_state.get("chat_messages"):
+        if guest_state and any(m.get("role") == "user" for m in guest_state.get("chat_messages", [])):
             session["conversation_id"] = history_store.save_conversation(user_id, None, guest_state)
             store(guest_state)
         else:
@@ -220,6 +220,8 @@ def api_history_delete(conversation_id):
     if not session.get("user_id"):
         return jsonify({"error": "Login untuk menghapus riwayat."}), 401
     deleted = history_store.delete_conversation(session["user_id"], conversation_id)
+    if deleted and session.get("conversation_id") == conversation_id:
+        session.pop("conversation_id", None)
     return jsonify({"deleted": deleted}), (200 if deleted else 404)
 
 
