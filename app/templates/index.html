@@ -49,7 +49,7 @@
 
         <div class="sidebar-footer">
             {% if user_profile %}
-            <a class="sidebar-profile" href="{{ url_for('main.account_profile') }}" aria-label="Buka profil {{ user_profile.display_name }}">
+            <div class="sidebar-profile-row">
                 {% if user_profile.avatar_filename %}
                 <img class="sidebar-avatar" src="{{ url_for('main.profile_avatar', filename=user_profile.avatar_filename) }}" alt="Foto profil">
                 {% else %}
@@ -59,18 +59,25 @@
                     <strong>{{ user_profile.display_name or user_profile.email.split('@')[0] }}</strong>
                     <small>{{ user_profile.email }}</small>
                 </span>
-                <span class="sidebar-profile-more" aria-hidden="true">···</span>
-            </a>
-            <form method="post" action="{{ url_for('main.logout') }}" class="sidebar-logout-form">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" class="sidebar-logout-btn">Keluar</button>
-            </form>
+                <details class="sidebar-profile-menu">
+                    <summary class="sidebar-profile-more" aria-label="Buka menu profil" title="Menu profil">···</summary>
+                    <div class="sidebar-profile-dropdown">
+                        <a href="{{ url_for('main.account_profile') }}">
+                            <span aria-hidden="true">✎</span> Edit profil
+                        </a>
+                        <form method="post" action="{{ url_for('main.logout') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit"><span aria-hidden="true">↪</span> Keluar</button>
+                        </form>
+                    </div>
+                </details>
+            </div>
             {% else %}
             <a class="sidebar-profile guest-profile" href="{{ url_for('main.login') }}">
                 <span class="sidebar-avatar sidebar-avatar-fallback">T</span>
                 <span class="sidebar-profile-text"><strong>Pengguna Tamu</strong><small>Login untuk menyimpan riwayat</small></span>
             </a>
-            <a class="sidebar-account-register" href="{{ url_for('main.register') }}">Buat akun</a>
+            <a class="sidebar-account-register" href="{{ url_for('main.register') }}">Login / Buat akun</a>
             {% endif %}
         </div>
     </aside>
