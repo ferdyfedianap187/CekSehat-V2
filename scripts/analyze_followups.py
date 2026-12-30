@@ -40,6 +40,29 @@ def simulate_case(model, row, rng):
     return assess(evidence, model), initial_ids, initial_ranking, asked_answers, dict(evidence)
 
 
+def symptom_contributions(evidence, truth, predicted, model):
+    """Log-likelihood contribution tiap jawaban terhadap prediksi vs label sebenarnya."""
+    true_theta = profile(truth, model)
+    pred_theta = profile(predicted, model)
+    rows = []
+    for sid, answer in evidence.items():
+        if answer is None:
+            continue
+        true_p = true_theta[sid] if answer else 1.0 - true_theta[sid]
+        pred_p = pred_theta[sid] if answer else 1.0 - pred_theta[sid]
+        delta = float(np.log(max(pred_p, 1e-12)) - np.log(max(true_p, 1e-12)))
+        rows.append({
+            "gejala": sid,
+            "jawaban": "ya" if answer else "tidak",
+            "delta_log_likelihood": round(delta, 4),
+        })
+    positive = sorted((r for r in rows if r["delta_log_likelihood"] > 0),
+                      key=lambda r: r["delta_log_likelihood"], reverse=True)
+    negative = sorted((r for r in rows if r["delta_log_likelihood"] < 0),
+                      key=lambda r: r["delta_log_likelihood"])
+    return positive[:5], negative[:5]
+
+
 def main():
     data = load_unique()
     X = data[list(IDS)].to_numpy()
@@ -91,7 +114,12 @@ def main():
             if len(pair_examples[pair]) < 5:
                 final_top = result["ranking"][:3]
                 initial_top = initial_ranking[:3]
+                supports_prediction, supports_truth = symptom_contributions(
+                    final_evidence, truth, predicted, model
+                )
                 pair_examples[pair].append({
+                    "gejala_paling_mendukung_prediksi": supports_prediction,
+                    "gejala_paling_mendukung_label_sebenarnya": supports_truth,
                     "top3_awal": [{"label": label, "skor": round(score, 6)}
                                   for label, score in initial_top],
                     "top3_akhir": [{"label": label, "skor": round(score, 6)}
@@ -198,6 +226,10 @@ def main():
                 f"{example['fit_kandidat_sebenarnya']} / {example['fit_kandidat_prediksi']}",
                 f"- Gejala awal: {example['gejala_awal']}",
                 f"- Jawaban lanjutan: {example['jawaban_lanjutan']}",
+                "- Kontribusi yang mendukung prediksi (delta positif):",
+                f"  {example['gejala_paling_mendukung_prediksi']}",
+                "- Kontribusi yang mendukung label sebenarnya (delta negatif):",
+                f"  {example['gejala_paling_mendukung_label_sebenarnya']}",
                 "",
             ]
     lines += [
