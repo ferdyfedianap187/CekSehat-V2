@@ -75,7 +75,7 @@ def create_user(email, password):
 
 
 def authenticate(email, password):
-    with _connect() as db:
+    with _database() as db:
         row = db.execute("SELECT id,password_hash FROM users WHERE email=?", (email.strip().lower(),)).fetchone()
     if row and check_password_hash(row["password_hash"], password):
         return row["id"]
@@ -83,7 +83,7 @@ def authenticate(email, password):
 
 
 def email_for(user_id):
-    with _connect() as db:
+    with _database() as db:
         row = db.execute("SELECT email FROM users WHERE id=?", (user_id,)).fetchone()
     return row["email"] if row else None
 
@@ -99,7 +99,7 @@ def save_conversation(user_id, conversation_id, state):
     now = datetime.now(timezone.utc).isoformat()
     conversation_id = conversation_id or str(uuid4())
     payload = json.dumps(state, ensure_ascii=False)
-    with _connect() as db:
+    with _database() as db:
         db.execute("""
             INSERT INTO conversations(id,user_id,title,state_json,created_at,updated_at)
             VALUES(?,?,?,?,?,?)
@@ -111,7 +111,7 @@ def save_conversation(user_id, conversation_id, state):
 
 
 def list_conversations(user_id):
-    with _connect() as db:
+    with _database() as db:
         rows = db.execute(
             "SELECT id,title,updated_at FROM conversations WHERE user_id=? ORDER BY updated_at DESC LIMIT 100",
             (user_id,),
@@ -120,7 +120,7 @@ def list_conversations(user_id):
 
 
 def get_conversation(user_id, conversation_id):
-    with _connect() as db:
+    with _database() as db:
         row = db.execute(
             "SELECT state_json FROM conversations WHERE id=? AND user_id=?",
             (conversation_id, user_id),
@@ -129,7 +129,7 @@ def get_conversation(user_id, conversation_id):
 
 
 def delete_conversation(user_id, conversation_id):
-    with _connect() as db:
+    with _database() as db:
         cur = db.execute(
             "DELETE FROM conversations WHERE id=? AND user_id=?", (conversation_id, user_id)
         )
