@@ -34,7 +34,7 @@ def _candidates(ranking):
 
 
 def next_question(evidence, asked, model=None):
-    """Pilih gejala yang paling informatif; None berarti pertanyaan dapat dihentikan.
+    """Pilih gejala paling informatif; None berarti pertanyaan dapat dihentikan.
 
     'asked' adalah jumlah pertanyaan lanjutan yang sudah dijawab.
     """
@@ -61,13 +61,11 @@ def next_question(evidence, asked, model=None):
 
     best, best_key = None, (-1.0, -1.0, -1.0, -1.0)
     for column, sid in enumerate(IDS):
-        # Gejala yang sudah dijawab, termasuk 'tidak yakin', tidak ditanyakan ulang.
         if sid in evidence:
             continue
 
         symptom_rates = profiles[:, column]
         spread = float(symptom_rates.max() - symptom_rates.min())
-        # Abaikan fitur yang hampir sama pada semua kandidat.
         if spread < MIN_PROFILE_SPREAD:
             continue
 
@@ -81,19 +79,27 @@ def next_question(evidence, asked, model=None):
                 posterior = weights * likelihood / probability
                 gain -= probability * _entropy(posterior)
 
-        # Informasi gain jadi prioritas utama; jika seri, utamakan
-        # pemisahan dua kandidat teratas dan relevansi ke kandidat utama.
-        top_pair_separation = abs(float(symptom_rates[0] - symptom_rates[1])) if len(symptom_rates) > 1 else spread
+        # Relevansi untuk kandidat utama dipertahankan sebagai prioritas
+        # setelah information gain; pemisahan top-2 menjadi pemecah seri.
         relevant = 1.0 if top[sid] >= TYPICAL else 0.0
-        key = (round(float(gain), 6), round(top_pair_separation, 6), relevant, float(top[sid]))
+        top_pair_separation = (
+            abs(float(symptom_rates[0] - symptom_rates[1]))
+            if len(symptom_rates) > 1 else spread
+        )
+        key = (
+            round(float(gain), 6),
+            relevant,
+            round(top_pair_separation, 6),
+            float(top[sid]),
+        )
         if key > best_key:
             best, best_key = sid, key
 
-    if best is not None and best_key[0] >= 0.01:
+    # Pertahankan perilaku sebelumnya: gejala khas kandidat utama tetap
+    # dapat ditanyakan meskipun information gain terhitung kecil.
+    if best is not None and (best_key[0] >= 0.01 or best_key[1] == 1.0):
         return best
 
-    # Jika belum ada pemisah yang cukup informatif, lengkapi gejala lazim
-    # kandidat utama sebelum memenuhi jumlah jawaban minimum.
     remaining = [sid for sid in typical_top if sid not in evidence]
     if remaining:
         return remaining[0]
