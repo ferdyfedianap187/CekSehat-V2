@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Tentang CekSehat{% endblock %}
+{% block site_header %}{% endblock %}
+{% block site_footer %}{% endblock %}
+{% block content %}
+<div class="chatgpt-layout about-layout" id="aboutLayout">
+  <aside class="cs-sidebar" id="csSidebar" aria-label="Sidebar CekSehat">
+    <div class="sidebar-top">
+      <a class="brand sidebar-brand" href="{{ url_for('main.home') }}" aria-label="CekSehat, beranda">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 5v22M5 16h22"/></svg></span>
+        <span>Cek<span>Sehat</span></span>
+      </a>
+      <button type="button" class="sidebar-close" id="sidebarClose" aria-label="Tutup sidebar">✕</button>
+    </div>
+    <a class="new-screening-btn about-new-screening" href="{{ url_for('main.home') }}">
+      <span aria-hidden="true">＋</span><span>Skrining Baru</span>
+    </a>
+    <nav class="about-sidebar-nav" aria-label="Navigasi utama">
+      <a class="sidebar-link is-active" href="{{ url_for('main.about') }}" aria-current="page">
+        <span aria-hidden="true">ⓘ</span><span>Tentang</span>
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      {% if user_profile %}
+      <div class="sidebar-profile-row">
+        {% if user_profile.avatar_filename %}
+        <img class="sidebar-avatar" src="{{ url_for('main.profile_avatar', filename=user_profile.avatar_filename) }}" alt="Foto profil">
+        {% else %}
+        <span class="sidebar-avatar sidebar-avatar-fallback">{{ (user_profile.display_name or user_profile.email)[0]|upper }}</span>
+        {% endif %}
+        <span class="sidebar-profile-text"><strong>{{ user_profile.display_name or user_profile.email.split('@')[0] }}</strong><small>{{ user_profile.email }}</small></span>
+        <details class="sidebar-profile-menu">
+          <summary class="sidebar-profile-more" aria-label="Buka menu profil">···</summary>
+          <div class="sidebar-profile-dropdown">
+            <a href="{{ url_for('main.account_profile') }}"><span aria-hidden="true">✎</span> Edit profil</a>
+            <form method="post" action="{{ url_for('main.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit"><span aria-hidden="true">↪</span> Keluar</button></form>
+          </div>
+        </details>
+      </div>
+      {% else %}
+      <div class="sidebar-profile-row guest-profile">
+        <span class="sidebar-avatar sidebar-avatar-fallback">T</span>
+        <span class="sidebar-profile-text"><strong>Pengguna Tamu</strong><small>Belum login</small></span>
+        <details class="sidebar-profile-menu"><summary class="sidebar-profile-more" aria-label="Buka menu pengguna tamu">···</summary><div class="sidebar-profile-dropdown"><a href="{{ url_for('main.login') }}"><span aria-hidden="true">↪</span> Login</a></div></details>
+      </div>
+      {% endif %}
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+  <section class="cs-main about-main">
+    <header class="cs-topbar">
+      <div class="cs-topbar-left">
+        <button type="button" class="sidebar-toggle-btn" id="sidebarToggle" aria-controls="csSidebar" aria-expanded="true" aria-label="Buka atau tutup sidebar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18"/></svg>
+        </button>
+        <div class="cs-model-badge"><strong>Tentang CekSehat</strong></div>
+      </div>
+      <a class="about-top-link" href="{{ url_for('main.home') }}">Mulai skrining <span aria-hidden="true">→</span></a>
+    </header>
+    <main class="about-scroll">
+      <div class="about-content">
+        <section class="about-hero">
+          <div class="about-hero-copy">
+            <span class="about-eyebrow"><span></span> MENGENAL APLIKASI</span>
+            <h1>Memahami keluhan kesehatan, <em>selangkah lebih awal.</em></h1>
+            <p>CekSehat adalah aplikasi skrining awal berbasis web yang membantu pengguna mengenali gejala, menjawab pertanyaan terarah, dan memperoleh informasi awal mengenai kemungkinan kondisi kesehatan.</p>
+            <div class="about-hero-actions"><a class="button" href="{{ url_for('main.home') }}">Mulai skrining <span aria-hidden="true">→</span></a><span class="about-note">Informasi awal, bukan diagnosis medis.</span></div>
+          </div>
+          <div class="about-hero-art" aria-hidden="true">
+            <div class="about-orbit orbit-one"></div><div class="about-orbit orbit-two"></div>
+            <div class="about-cross">＋</div><div class="about-heart">♡</div>
+            <div class="about-art-card"><span>CEKSEHAT</span><strong>Kenali gejala.<br>Ambil langkah tepat.</strong><small>SKRINING KESEHATAN AWAL</small></div>
+            <span class="about-art-dot dot-one"></span><span class="about-art-dot dot-two"></span>
+          </div>
+        </section>
+
+        <section class="about-section" id="ringkasan">
+          <div class="about-section-heading"><span>01 / RINGKASAN</span><h2>Apa itu CekSehat?</h2><p>CekSehat dirancang sebagai sarana edukasi dan skrining awal yang mudah digunakan. Pengguna dapat menceritakan keluhan dengan bahasa sehari-hari tanpa harus memilih gejala satu per satu.</p></div>
+          <div class="about-highlight-grid">
+            <article class="about-highlight"><span class="about-icon">◎</span><h3>Berbasis percakapan</h3><p>Interaksi dilakukan melalui chatbot yang menerima cerita keluhan dalam Bahasa Indonesia.</p></article>
+            <article class="about-highlight"><span class="about-icon">⌁</span><h3>Pertanyaan adaptif</h3><p>Chatbot mengajukan pertanyaan lanjutan untuk memperjelas informasi yang masih dibutuhkan.</p></article>
+            <article class="about-highlight"><span class="about-icon">✚</span><h3>Mengutamakan keselamatan</h3><p>Pemeriksaan tanda bahaya diprioritaskan agar pengguna diarahkan mencari pertolongan ketika diperlukan.</p></article>
+          </div>
+        </section>
+
+        <section class="about-section about-two-col">
+          <div><span class="about-section-kicker">02 / TUJUAN & MANFAAT</span><h2>Dibuat untuk membantu pengguna memahami langkah awal.</h2></div>
+          <div class="about-prose"><p>Tujuan utama CekSehat adalah menyediakan pengalaman skrining awal yang terstruktur, komunikatif, dan mudah dipahami. Aplikasi membantu merangkum informasi keluhan, bukan menggantikan pemeriksaan oleh dokter atau tenaga kesehatan.</p><ul><li>Membantu pengguna menyampaikan keluhan secara lebih terarah.</li><li>Mengidentifikasi gejala yang disebutkan dalam percakapan.</li><li>Mengumpulkan informasi tambahan melalui pertanyaan lanjutan.</li><li>Menampilkan ringkasan hasil skrining beserta arahan umum.</li></ul></div>
+        </section>
+
+        <section class="about-section about-process-section">
+          <div class="about-section-heading"><span>03 / ALUR KERJA</span><h2>Bagaimana CekSehat bekerja?</h2><p>Proses skrining berjalan bertahap agar informasi yang terkumpul lebih terstruktur.</p></div>
+          <div class="about-process">
+            <article><span>01</span><div><h3>Ceritakan keluhan</h3><p>Pengguna menuliskan kondisi yang dirasakan menggunakan kalimat sendiri.</p></div></article>
+            <article><span>02</span><div><h3>Deteksi gejala dengan NLP</h3><p>Sistem menganalisis teks untuk mengenali gejala, negasi, dan informasi terkait keluhan.</p></div></article>
+            <article><span>03</span><div><h3>Pemeriksaan keselamatan</h3><p>Sistem memeriksa kemungkinan tanda bahaya dan menampilkan arahan darurat bila ditemukan indikasi yang perlu ditangani segera.</p></div></article>
+            <article><span>04</span><div><h3>Pertanyaan lanjutan</h3><p>Chatbot meminta klarifikasi, misalnya durasi, tingkat keparahan, atau gejala tambahan yang relevan.</p></div></article>
+            <article><span>05</span><div><h3>Analisis dan validasi</h3><p>Informasi yang terkumpul dibandingkan dengan pola gejala. Hasil dapat ditahan bila bukti belum memadai.</p></div></article>
+            <article><span>06</span><div><h3>Ringkasan hasil skrining</h3><p>Pengguna menerima ringkasan gejala, kemungkinan kondisi yang sesuai, dan saran tindak lanjut umum.</p></div></article>
+          </div>
+        </section>
+
+        <section class="about-section">
+          <div class="about-section-heading"><span>04 / TEKNOLOGI</span><h2>Teknologi yang digunakan</h2><p>CekSehat menggabungkan teknologi pengembangan web, pemrosesan bahasa, dan pembelajaran mesin.</p></div>
+          <div class="about-tech-grid">
+            <article><span class="about-tech-mark">Py</span><div><h3>Python</h3><p>Bahasa pemrograman utama untuk logika aplikasi, pemrosesan data, dan integrasi model.</p></div></article>
+            <article><span class="about-tech-mark">Fl</span><div><h3>Flask</h3><p>Framework web untuk mengatur halaman, endpoint, sesi, autentikasi, dan komunikasi API.</p></div></article>
+            <article><span class="about-tech-mark">NLP</span><div><h3>Natural Language Processing</h3><p>Mengolah kalimat Bahasa Indonesia dan memetakan ungkapan pengguna ke informasi gejala.</p></div></article>
+            <article><span class="about-tech-mark">ML</span><div><h3>Machine Learning</h3><p>Mendukung pencocokan pola gejala dan pemeringkatan kemungkinan kondisi berdasarkan data model.</p></div></article>
+            <article><span class="about-tech-mark">SQL</span><div><h3>SQLite</h3><p>Menyimpan data akun dan riwayat percakapan bagi pengguna yang masuk ke akun.</p></div></article>
+            <article><span class="about-tech-mark">JS</span><div><h3>JavaScript & CSS</h3><p>Mendukung antarmuka chatbot yang interaktif, responsif, dan nyaman digunakan.</p></div></article>
+          </div>
+        </section>
+
+        <section class="about-section about-method">
+          <div class="about-section-heading"><span>05 / METODE ANALISIS</span><h2>Dari teks menjadi informasi skrining.</h2></div>
+          <div class="about-method-grid">
+            <article><span class="about-method-number">A</span><h3>Ekstraksi gejala</h3><p>Kalimat pengguna dianalisis untuk mengenali gejala yang dialami, tidak dialami, atau belum jelas. Konteks kalimat membantu menghindari anggapan bahwa semua kata gejala berarti positif.</p></article>
+            <article><span class="about-method-number">B</span><h3>Pengumpulan bukti</h3><p>Jawaban pertanyaan lanjutan dicatat sebagai bukti tambahan. Pertanyaan dipilih secara adaptif dan tidak dimaksudkan sebagai pemeriksaan klinis.</p></article>
+            <article><span class="about-method-number">C</span><h3>Pemeringkatan kondisi</h3><p>Model Naive Bayes tiga nilai membantu mengurutkan kondisi berdasarkan pola gejala. Gejala yang belum diketahui tidak diperlakukan sebagai jawaban negatif.</p></article>
+            <article><span class="about-method-number">D</span><h3>Validasi hasil</h3><p>Aturan kecukupan bukti memeriksa apakah informasi yang terkumpul cukup layak ditampilkan. Jika belum memadai, sistem dapat menahan hasil.</p></article>
+          </div>
+        </section>
+
+        <section class="about-section about-scope">
+          <div class="about-section-heading"><span>06 / CAKUPAN & BATASAN</span><h2>Gunakan hasil dengan bijak.</h2></div>
+          <div class="about-scope-card"><div class="about-scope-badge">PENTING</div><h3>CekSehat bukan alat diagnosis medis.</h3><p>Hasil yang ditampilkan merupakan informasi skrining awal dan tidak dapat memastikan seseorang menderita penyakit tertentu. Sistem belum divalidasi secara klinis, sehingga hasilnya tidak boleh digunakan sebagai pengganti konsultasi, pemeriksaan fisik, atau tes laboratorium.</p><ul><li>Ketepatan hasil bergantung pada kelengkapan dan kejelasan informasi yang diberikan.</li><li>Model memiliki cakupan kondisi dan pola gejala yang terbatas pada data yang digunakan.</li><li>Hasil model bukan probabilitas klinis dan tidak menjamin kondisi sebenarnya.</li><li>Jangan menunda pertolongan medis ketika gejala berat atau memburuk.</li></ul><p class="about-emergency-note"><strong>Dalam keadaan darurat:</strong> segera hubungi layanan darurat setempat atau pergi ke IGD terdekat.</p></div>
+        </section>
+
+        <section class="about-section about-privacy">
+          <div><span class="about-section-kicker">07 / AKUN & PRIVASI</span><h2>Kontrol atas akun dan riwayat.</h2></div>
+          <div class="about-prose"><p>CekSehat dapat digunakan sebagai tamu. Login atau pendaftaran bersifat opsional dan diperlukan untuk menyimpan riwayat skrining pada instalasi server yang sama.</p><ul><li>Pengguna dapat mengubah nama, email, bio singkat, dan foto profil.</li><li>Riwayat percakapan akun disimpan pada basis data SQLite di server aplikasi.</li><li>Pengguna tamu tidak memiliki penyimpanan riwayat lintas perangkat.</li><li>Pengelola aplikasi perlu menerapkan HTTPS, pengamanan database, backup, serta kebijakan retensi data sebelum digunakan dengan data nyata.</li></ul></div>
+        </section>
+
+        <section class="about-section about-faq">
+          <div class="about-section-heading"><span>08 / PERTANYAAN UMUM</span><h2>Hal yang sering ingin diketahui.</h2></div>
+          <details><summary>Apakah saya harus membuat akun?</summary><p>Tidak. Kamu dapat menggunakan fitur skrining sebagai tamu. Akun diperlukan untuk menyimpan dan membuka riwayat skrining.</p></details>
+          <details><summary>Apakah CekSehat bisa menentukan penyakit saya?</summary><p>Tidak. CekSehat hanya memberikan informasi skrining awal berdasarkan data yang dimasukkan, bukan diagnosis medis.</p></details>
+          <details><summary>Mengapa chatbot mengajukan pertanyaan tambahan?</summary><p>Pertanyaan lanjutan membantu memperjelas gejala dan mengumpulkan bukti yang dibutuhkan sebelum sistem menampilkan ringkasan hasil.</p></details>
+          <details><summary>Apakah hasilnya selalu akurat?</summary><p>Tidak ada jaminan hasil selalu tepat. Sistem memiliki keterbatasan data dan belum divalidasi secara klinis.</p></details>
+        </section>
+
+        <section class="about-cta"><div><span>SIAP MEMULAI?</span><h2>Kenali keluhanmu dengan lebih terarah.</h2><p>Mulai percakapan singkat bersama CekSehat.</p></div><a class="button" href="{{ url_for('main.home') }}">Mulai skrining <span aria-hidden="true">→</span></a></section>
+        <footer class="about-footer">© CekSehat · Skrining awal untuk membantu, bukan menggantikan tenaga kesehatan.</footer>
+      </div>
+    </main>
+  </section>
+</div>
+<script>
+(function () {
+  var layout = document.getElementById("aboutLayout");
+  var toggle = document.getElementById("sidebarToggle");
+  var close = document.getElementById("sidebarClose");
+  var backdrop = document.getElementById("sidebarBackdrop");
+  if (!layout) return;
+  function setOpen(open) {
+    layout.classList.toggle("is-sidebar-collapsed", !open);
+    layout.classList.toggle("is-sidebar-open", open && window.matchMedia("(max-width: 760px)").matches);
+    if (toggle) toggle.setAttribute("aria-expanded", String(open));
+  }
+  if (toggle) toggle.addEventListener("click", function () { setOpen(layout.classList.contains("is-sidebar-collapsed")); });
+  if (close) close.addEventListener("click", function () { setOpen(false); });
+  if (backdrop) backdrop.addEventListener("click", function () { setOpen(false); });
+  window.addEventListener("resize", function () { if (!window.matchMedia("(max-width: 760px)").matches) layout.classList.remove("is-sidebar-open"); });
+})();
+</script>
+{% endblock %}
