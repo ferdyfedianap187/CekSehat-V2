@@ -9,7 +9,7 @@ from collections import Counter, defaultdict
 import numpy as np
 from sklearn.model_selection import train_test_split
 
-from app.ml.data import load_unique
+from app.ml.data import ROOT, load_unique
 from app.ml.model import EvidenceNB
 from app.predict import load_model
 from app.screening_validation import assess, profile
@@ -20,7 +20,7 @@ from app.symptoms import IDS
 SEED = 42
 REPEATS = 10
 START_SYMPTOMS = 2
-REPORTS = load_unique.__globals__["ROOT"] / "reports"
+REPORTS = ROOT / "reports"
 
 
 def simulate_case(model, row, rng):
