@@ -60,7 +60,7 @@ def persist_history(state):
         and any(
             isinstance(message, dict)
             and message.get("role") == "user"
-            and str(message.get("content", "")).strip()
+            and str(message.get("text", message.get("content", ""))).strip()
             for message in state.get("chat_messages", [])
         )
     )
