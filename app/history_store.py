@@ -41,6 +41,9 @@ def init_db():
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 email TEXT NOT NULL UNIQUE COLLATE NOCASE,
                 password_hash TEXT NOT NULL,
+                display_name TEXT NOT NULL DEFAULT '',
+                bio TEXT NOT NULL DEFAULT '',
+                avatar_filename TEXT,
                 created_at TEXT NOT NULL
             );
             CREATE TABLE IF NOT EXISTS conversations (
@@ -54,9 +57,17 @@ def init_db():
             CREATE INDEX IF NOT EXISTS idx_conversations_user_updated
             ON conversations(user_id, updated_at DESC);
         """)
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(users)").fetchall()}
+        for name, definition in (
+            ("display_name", "TEXT NOT NULL DEFAULT ''"),
+            ("bio", "TEXT NOT NULL DEFAULT ''"),
+            ("avatar_filename", "TEXT"),
+        ):
+            if name not in columns:
+                db.execute(f"ALTER TABLE users ADD COLUMN {name} {definition}")
 
 
-def create_user(email, password):
+def create_user(email, password, display_name=""):
     email = email.strip().lower()
     if len(email) > 254 or "@" not in email or email.startswith("@") or email.endswith("@"):
         raise ValueError("Alamat email tidak valid.")
@@ -66,8 +77,8 @@ def create_user(email, password):
     try:
         with _database() as db:
             cur = db.execute(
-                "INSERT INTO users(email,password_hash,created_at) VALUES(?,?,?)",
-                (email, generate_password_hash(password), now),
+                "INSERT INTO users(email,password_hash,display_name,created_at) VALUES(?,?,?,?)",
+                (email, generate_password_hash(password), display_name.strip()[:80] or email.split("@")[0], now),
             )
             return cur.lastrowid
     except sqlite3.IntegrityError as exc:
@@ -134,3 +145,36 @@ def delete_conversation(user_id, conversation_id):
             "DELETE FROM conversations WHERE id=? AND user_id=?", (conversation_id, user_id)
         )
         return cur.rowcount > 0
+
+
+def get_user(user_id):
+    with _database() as db:
+        row = db.execute(
+            "SELECT id,email,display_name,bio,avatar_filename,created_at FROM users WHERE id=?",
+            (user_id,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def update_profile(user_id, email, display_name, bio, avatar_filename=None):
+    email = email.strip().lower()
+    if len(email) > 254 or "@" not in email or email.startswith("@") or email.endswith("@"):
+        raise ValueError("Alamat email tidak valid.")
+    if not display_name.strip() or len(display_name.strip()) > 80:
+        raise ValueError("Nama harus diisi dan maksimal 80 karakter.")
+    if len(bio) > 240:
+        raise ValueError("Tentang saya maksimal 240 karakter.")
+    try:
+        with _database() as db:
+            if avatar_filename is None:
+                db.execute(
+                    "UPDATE users SET email=?,display_name=?,bio=? WHERE id=?",
+                    (email, display_name.strip(), bio.strip(), user_id),
+                )
+            else:
+                db.execute(
+                    "UPDATE users SET email=?,display_name=?,bio=?,avatar_filename=? WHERE id=?",
+                    (email, display_name.strip(), bio.strip(), avatar_filename, user_id),
+                )
+    except sqlite3.IntegrityError as exc:
+        raise ValueError("Email sudah digunakan akun lain.") from exc
