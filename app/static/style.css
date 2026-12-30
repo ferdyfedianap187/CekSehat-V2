@@ -3861,3 +3861,22 @@ textarea:focus {
   .profile-form-actions { justify-content: stretch; }
   .profile-cancel-button, .profile-save-button { flex: 1; }
 }
+
+
+.profile-site-footer {
+  padding: 14px 20px 18px;
+  border-top: 1px solid #e7eee9;
+  background: #fff;
+}
+.profile-footer-inner {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.profile-footer-inner .footer-copy {
+  margin: 0;
+  color: #84918b;
+  font-size: 11px;
+  line-height: 1.5;
+}
