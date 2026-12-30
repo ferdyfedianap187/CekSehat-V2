@@ -4078,3 +4078,17 @@ textarea:focus {
 @media(max-width:900px){.about-content{padding:28px 24px}.about-hero{padding:35px 30px;grid-template-columns:1fr .7fr}.about-method-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:760px){.about-layout{overflow:hidden}.about-layout .cs-sidebar{position:fixed;inset:0 auto 0 0;width:280px;transform:translateX(-100%);margin:0}.about-layout.is-sidebar-open .cs-sidebar{transform:translateX(0)}.about-layout .sidebar-close{display:grid;place-items:center}.about-layout .sidebar-backdrop{position:fixed;inset:0;z-index:35;background:rgba(12,35,28,.35)}.about-layout.is-sidebar-open .sidebar-backdrop{display:block}.about-content{padding:22px 16px}.about-hero{grid-template-columns:1fr;padding:30px 23px}.about-hero-art{min-height:220px}.about-highlight-grid{grid-template-columns:1fr}.about-two-col,.about-privacy{grid-template-columns:1fr;gap:12px}.about-process,.about-tech-grid{grid-template-columns:1fr}.about-method-grid{grid-template-columns:1fr 1fr}.about-cta{align-items:flex-start;flex-direction:column;padding:25px 22px}}
 @media(max-width:430px){.about-method-grid{grid-template-columns:1fr}.about-hero h1{font-size:34px}.about-section{padding-top:55px}.about-section-heading h2,.about-two-col h2{font-size:26px}}
+
+
+/* About page: project team and restrained typography */
+.about-team-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.about-team-list article{display:flex;align-items:center;gap:15px;padding:17px 18px;border:1px solid #e1eae5;border-radius:13px;background:#fff}
+.about-team-index{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px;background:#edf5f0;color:#55786a;font-size:11px;font-weight:700}
+.about-team-list h3{margin:0;color:#263d35;font-size:13px;font-weight:700;letter-spacing:0}
+.about-team-list p{margin:3px 0 0;color:#78877f;font-size:11px;letter-spacing:.02em}
+.about-team-note{margin:15px 0 0;color:#7b8982;font-size:10.5px}
+.about-hero h1{font-weight:700;letter-spacing:-1.2px}
+.about-section-heading h2,.about-two-col h2{font-weight:700;letter-spacing:-.55px}
+.about-hero-copy>p,.about-section-heading>p,.about-prose,.about-highlight p,.about-tech-grid p,.about-process p,.about-method-grid p{font-weight:400}
+.about-hero-actions .button,.about-cta .button,.about-top-link{font-size:12px;font-weight:650;letter-spacing:0}
+@media(max-width:760px){.about-team-list{grid-template-columns:1fr}}
