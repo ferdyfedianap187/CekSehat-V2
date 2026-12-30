@@ -358,6 +358,7 @@
       }).then(function (resp) {
         if (!resp.ok) { showToast(resp.data.error || "Riwayat gagal dihapus.", "warn"); return; }
         loadHistory();
+        if (resp.data.active_reset) renderMessages(resp.data.messages || [], "awal");
         showToast("Riwayat skrining dihapus.");
       }).catch(function () { showToast("Gagal menghapus riwayat.", "warn"); });
     }
