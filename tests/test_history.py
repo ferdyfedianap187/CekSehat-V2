@@ -38,7 +38,7 @@ def test_guest_can_use_app_and_account_can_save_history(client):
     opened = client.post("/api/history/" + items[0]["id"],
                          headers={"X-CSRF-Token": token})
     assert opened.status_code == 200
-    assert opened.get_json()["messages"][-1]["role"] == "assistant"
+    assert opened.get_json()["messages"][-1]["role"] == "bot"
 
 
 def test_guest_cannot_read_or_delete_account_history(client):
