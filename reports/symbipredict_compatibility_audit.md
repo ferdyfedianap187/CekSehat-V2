@@ -70,3 +70,22 @@ Empat pola tambahan tersebut juga belum otomatis layak digunakan. Tinjau sumber,
 
 ## Batasan
 Audit ini memeriksa struktur dan konsistensi pola, bukan validitas klinis. Dataset SymbiPredict tidak membuktikan akurasi diagnosis dunia nyata. CekSehat tetap merupakan alat skrining akademik, bukan alat diagnosis.
+
+
+## Pemeriksaan awal 4 pola tambahan
+
+Perbandingan pola mengidentifikasi 4 pola yang belum ditemukan pada `Training.csv` setelah proyeksi fitur. Pola tersebut berasal dari tiga label.
+
+| Label | Gejala pada pola baru | Penilaian awal |
+|---|---|---|
+| Acne | Jerawat bernanah, komedo, bekas/bopeng | Masuk akal sebagai kombinasi temuan acne. MedlinePlus mencantumkan pustules, blackheads, dan scarring sebagai kemungkinan perubahan kulit pada acne. |
+| Impetigo | Demam, ruam, keropeng kuning, luka sekitar hidung | Sebagian besar sesuai: impetigo dapat bermula dari luka/lepuh dan meninggalkan keropeng kuning-keemasan, sering di sekitar hidung dan mulut. Demam bukan ciri inti yang harus selalu ada; jangan jadikan demam sebagai syarat atau penentu tunggal. |
+| Impetigo | Demam, ruam, lepuh, keropeng kuning, luka sekitar hidung | Lepuh yang pecah dan menjadi keropeng cocok dengan gambaran impetigo. Demam tetap perlu diperlakukan sebagai gejala tambahan yang tidak spesifik. |
+| Fungal infection | Gatal, ruam, bercak kulit berubah warna | Cocok secara umum dengan infeksi jamur kulit seperti ringworm yang dapat menimbulkan ruam gatal dan bersisik; namun pola ini terlalu umum untuk memastikan jenis infeksi jamur tanpa bentuk tepi/lingkaran, lokasi, dan pemeriksaan klinis. |
+
+### Referensi klinis untuk peninjauan
+- MedlinePlus, Acne: https://medlineplus.gov/ency/article/000873.htm
+- NHS, Impetigo: https://www.nhs.uk/conditions/impetigo/
+- CDC, Symptoms of Ringworm: https://www.cdc.gov/ringworm/signs-symptoms/index.html
+
+**Keputusan:** keempat pola ini baru sebatas kandidat untuk ditinjau, bukan otomatis disetujui sebagai data training. Periksa kembali label sumber, arti setiap fitur, dan apakah pola berasal dari variasi yang masuk akal. Dataset ini tidak menyediakan bukti rekam medis pasien untuk memvalidasi kombinasi tersebut.
