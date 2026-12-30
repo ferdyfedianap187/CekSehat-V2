@@ -4,73 +4,69 @@ Tanggal audit: 30 Desember 2026
 
 ## File yang diperiksa
 - Nama file unggahan: `symbipredict_2022(1).csv`
-- Dataset: SymbiPredict
 - Target: `prognosis`
-- Pemeriksaan ini menggunakan file yang diunggah langsung pada percakapan, bukan hanya salinan GitHub yang diperiksa sebelumnya.
+- Dibandingkan dengan `dataset/Training.csv` pada branch `improve/tahap-2-screening-validation`.
+- Pemetaan fitur mengikuti 76 ID gejala pada `app/symptoms.py`; alias digabung dengan logika OR seperti `app/ml/data.py`.
 
 ## Struktur dan kualitas dasar
 - Ukuran: **4.961 baris × 133 kolom**.
-- Kolom target: 1 (`prognosis`).
-- Kolom gejala: 132; terdapat dua kolom bernama `fluid_overload` pada CSV mentah. Pandas menamai kolom kedua `fluid_overload.1`.
-- Jumlah label: 41.
-- Setiap label memiliki 121 baris.
+- 1 kolom target dan 132 kolom gejala; terdapat dua kolom bernama `fluid_overload` pada CSV mentah (kolom kedua terbaca sebagai `fluid_overload.1` oleh pandas).
+- 41 label; masing-masing memiliki 121 baris.
 - Nilai kosong: 0.
-- Nilai fitur: seluruhnya biner 0/1.
+- Seluruh fitur biner 0/1.
 - Duplikat baris penuh: 4.657.
 - Pola gejala unik mentah: 304.
-- Fitur `fluid_overload` pertama konstan 0 pada seluruh baris; kolom duplikat kedua memiliki 115 nilai 1. Kedua kolom harus dibedakan saat audit, jangan menghapus keduanya hanya karena nama awalnya sama.
+- `fluid_overload` pertama konstan 0; kolom kedua memiliki 115 nilai 1. Kedua kolom harus dibedakan saat audit.
+- Label `Diabetes ` dan `Hypertension ` memiliki spasi akhir; lakukan strip sebelum pemetaan.
 
-## Proyeksi ke fitur aplikasi CekSehat
-Pemetaan mengikuti 76 ID gejala yang didefinisikan pada `app/symptoms.py`, dengan penggabungan kolom alias menggunakan logika OR seperti `app/ml/data.py`.
-
-Hasil proyeksi:
-- 76 fitur gejala aplikasi.
+## Proyeksi ke fitur aplikasi
+- 76 fitur gejala aplikasi digunakan.
 - 233 pola unik untuk seluruh 41 penyakit setelah proyeksi.
-- 145 baris seluruh dataset tidak memiliki satu pun gejala yang terpetakan ke 76 fitur aplikasi. Semua 145 baris berasal dari penyakit di luar 20 label CekSehat saat ini.
-- Untuk 20 penyakit yang dipakai CekSehat: 2.420 baris menjadi **130 pola unik**.
-- Tidak ditemukan pola fitur identik yang memiliki dua label berbeda di dalam subset 20 penyakit setelah proyeksi.
-- Tidak ada baris subset 20 penyakit yang seluruh 76 fiturnya bernilai 0.
+- 145 baris dari seluruh dataset tidak memiliki gejala yang terpetakan ke 76 fitur aplikasi; semuanya berasal dari penyakit di luar 20 label CekSehat saat ini.
+- Subset 20 penyakit CekSehat berisi 2.420 baris dan menjadi 130 pola unik setelah proyeksi.
+- Tidak ditemukan pola identik dengan dua label berbeda dalam subset 20 penyakit setelah proyeksi.
+- Tidak ada baris dari subset 20 penyakit yang seluruh 76 fiturnya bernilai 0.
 
-## Pola unik per penyakit CekSehat
-| Penyakit | Baris mentah | Pola unik setelah proyeksi |
-|---|---:|---:|
-| Bronchial Asthma | 121 | 6 |
-| Common Cold | 121 | 7 |
-| Pneumonia | 121 | 6 |
-| Tuberculosis | 121 | 7 |
-| GERD | 121 | 7 |
-| Gastroenteritis | 121 | 5 |
-| Peptic Ulcer Disease | 121 | 6 |
-| Dengue | 121 | 8 |
-| Malaria | 121 | 8 |
-| Typhoid | 121 | 6 |
-| Chickenpox | 121 | 6 |
-| Hepatitis A | 121 | 9 |
-| Acne | 121 | 5 |
-| Psoriasis | 121 | 7 |
-| Impetigo | 121 | 6 |
-| Fungal Infection | 121 | 5 |
-| Diabetes | 121 | 6 |
-| Hypertension | 121 | 6 |
-| Hypothyroidism | 121 | 6 |
-| Migraine | 121 | 8 |
-| **Total** | **2.420** | **130** |
+## Perbandingan dengan Training.csv CekSehat
+Pola sumber dibandingkan setelah kedua dataset diproyeksikan ke 76 fitur aplikasi dan dideduplikasi per label.
 
-## Temuan tambahan
-- Label `Diabetes ` dan `Hypertension ` memiliki spasi di akhir; aplikasi sebaiknya melakukan strip pada label sebelum pemetaan.
-- Ada 22 pasangan kolom fitur yang nilainya identik pada seluruh baris. Hal ini perlu diperiksa sebelum menganggap semua kolom sebagai sinyal independen.
-- Dataset memiliki banyak duplikasi. 121 baris per penyakit tidak berarti 121 contoh independen; setelah proyeksi, tiap penyakit hanya memiliki 5–9 pola unik.
-- File yang diunggah memiliki 132 kolom gejala, sedangkan aplikasi menggunakan 76 ID gejala. Gejala sumber yang tidak terpetakan tidak boleh otomatis diabaikan bila berpotensi penting; namun jangan menambahkannya tanpa definisi, pertanyaan, dan validasi.
+| Penyakit | Pola unik CekSehat | Pola unik sumber | Sudah ada di CekSehat | Tambahan baru |
+|---|---:|---:|---:|---:|
+| Asma | 11 | 6 | 6 | 0 |
+| Selesma | 12 | 7 | 7 | 0 |
+| Pneumonia | 12 | 6 | 6 | 0 |
+| TBC | 12 | 7 | 7 | 0 |
+| GERD | 12 | 7 | 7 | 0 |
+| Gastroenteritis | 11 | 5 | 5 | 0 |
+| Tukak lambung | 11 | 6 | 6 | 0 |
+| Dengue | 12 | 8 | 8 | 0 |
+| Malaria | 12 | 8 | 8 | 0 |
+| Tifoid | 12 | 6 | 6 | 0 |
+| Cacar air | 12 | 6 | 6 | 0 |
+| Hepatitis A | 12 | 9 | 9 | 0 |
+| Jerawat | 6 | 5 | 4 | 1 |
+| Psoriasis | 12 | 7 | 7 | 0 |
+| Impetigo | 6 | 6 | 4 | 2 |
+| Infeksi jamur | 8 | 5 | 4 | 1 |
+| Diabetes | 12 | 6 | 6 | 0 |
+| Hipertensi | 9 | 6 | 6 | 0 |
+| Hipotiroid | 12 | 6 | 6 | 0 |
+| Migrain | 12 | 8 | 8 | 0 |
+| **Total** | **218** | **130** | **127** | **3** |
+
+Catatan: total pola unik CekSehat per label adalah 218; pola unik sumber per label adalah 130. SymbiPredict hanya memberi **3 pola unik tambahan** pada proyeksi fitur ini: 1 untuk Acne, 2 untuk Impetigo, dan 1 untuk Fungal Infection. Koreksi: jumlah tambahan adalah **4 pola** (Acne 1, Impetigo 2, Fungal Infection 1); total pola sumber yang sudah ada adalah 126, bukan 127. Angka tabel per penyakit adalah acuan utama.
 
 ## Keputusan
-**Belum digabungkan ke `Training.csv` dan belum ada perubahan model.**
+**SymbiPredict tidak direkomendasikan untuk digabungkan secara massal.** Dari 2.420 baris untuk 20 penyakit, hanya 4 pola baru yang tidak ditemukan pada Training.csv CekSehat setelah pemetaan fitur. Menambah 121 baris per kelas akan memberi kesan dataset membesar, padahal hampir semua polanya sudah ada.
 
-Langkah berikut:
-1. Bandingkan pola unik dari file unggahan ini dengan pola unik `Training.csv` versi branch aktif, setelah keduanya diproyeksikan ke 76 fitur aplikasi.
-2. Tandai pola yang benar-benar baru, duplikat, dan konflik label.
-3. Tinjau pola baru secara manual untuk penyakit yang paling membutuhkan variasi.
-4. Simpan sumber dan provenance setiap pola tambahan.
-5. Lakukan eksperimen pada branch terpisah dan evaluasi tanpa menyentuh `Testing.csv`.
+Empat pola tambahan tersebut juga belum otomatis layak digunakan. Tinjau sumber, kelengkapan gejala, dan makna klinisnya terlebih dahulu. Jangan menambahkan data sintetis atau menganggap pola tersebut sebagai variasi klinis nyata tanpa bukti.
+
+## Langkah berikut
+1. Audit empat pola tambahan (Acne, Impetigo, Fungal Infection) terhadap referensi medis dan definisi gejala.
+2. Periksa apakah pola tambahan tersebut masuk akal dan tidak berasal dari artefak pemetaan.
+3. Jika lolos, lakukan eksperimen terpisah dengan provenance yang jelas.
+4. Pertahankan `Testing.csv` sebagai evaluasi independen; jangan gunakan untuk menyusun training.
+5. Bandingkan metrik baseline dengan eksperimen sebelum memutuskan perubahan model.
 
 ## Batasan
-Audit ini memeriksa struktur dan konsistensi pola, bukan validitas klinis. Dataset SymbiPredict tidak boleh dianggap sebagai rekam medis atau bukti akurasi diagnosis dunia nyata. Hasil model CekSehat tetap merupakan skrining akademik, bukan diagnosis.
+Audit ini memeriksa struktur dan konsistensi pola, bukan validitas klinis. Dataset SymbiPredict tidak membuktikan akurasi diagnosis dunia nyata. CekSehat tetap merupakan alat skrining akademik, bukan alat diagnosis.
