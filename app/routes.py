@@ -196,7 +196,7 @@ def login():
 
 
 @main.route("/akun/profil", methods=["GET", "POST"])
-def profile():
+def account_profile():
     if not session.get("user_id"):
         return redirect(url_for("main.login"))
     user = history_store.get_user(session["user_id"])
