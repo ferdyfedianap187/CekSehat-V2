@@ -210,6 +210,8 @@ def profile():
                 if len(raw) > 2 * 1024 * 1024:
                     raise ValueError("Ukuran foto maksimal 2 MB.")
                 image = Image.open(BytesIO(raw))
+                if image.width * image.height > 16_000_000:
+                    raise ValueError("Resolusi foto terlalu besar. Gunakan foto yang lebih kecil.")
                 image.verify()
                 image = Image.open(BytesIO(raw)).convert("RGB")
                 image.thumbnail((512, 512))
