@@ -2,6 +2,7 @@
 import json
 import os
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
@@ -20,8 +21,21 @@ def _connect():
     return db
 
 
+@contextmanager
+def _database():
+    db = _connect()
+    try:
+        yield db
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
 def init_db():
-    with _connect() as db:
+    with _database() as db:
         db.executescript("""
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -50,7 +64,7 @@ def create_user(email, password):
         raise ValueError("Password minimal 8 karakter.")
     now = datetime.now(timezone.utc).isoformat()
     try:
-        with _connect() as db:
+        with _database() as db:
             cur = db.execute(
                 "INSERT INTO users(email,password_hash,created_at) VALUES(?,?,?)",
                 (email, generate_password_hash(password), now),
