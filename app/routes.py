@@ -7,6 +7,7 @@ from .chat_engine import handle_chat_turn, initial_chat_state
 from .diseases import BY_LABEL
 from .emergency import RED_FLAGS, SOURCES, check_evidence, check_text
 from .followup_questions import MAX_QUESTIONS, followup_questions, next_question
+from .llm_extractor import is_llm_configured
 from .nlp import NEGATIVE, POSITIVE, analyze
 from .screening_validation import FOREIGN, TYPICAL, assess, profile
 from .symptoms import IDS, label_of
@@ -69,6 +70,8 @@ def home():
         galat=None,
         chat_messages=chat_state["chat_messages"],
         chat_stage=chat_state["stage"],
+        llm_configured=is_llm_configured(),
+        llm_consent=bool(chat_state.get("llm_consent", False)),
     )
 
 
@@ -84,6 +87,9 @@ def api_chat():
     state = current()
     if not state or "chat_messages" not in state:
         state = initial_chat_state()
+
+    if "llm_consent" in payload:
+        state["llm_consent"] = bool(payload.get("llm_consent"))
 
     outcome = handle_chat_turn(state, message, quick_answer=quick_answer)
     if "error" in outcome:

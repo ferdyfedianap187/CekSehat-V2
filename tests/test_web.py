@@ -265,6 +265,37 @@ def test_chat_api_tanya_extra_symptoms_and_natural_answers(client):
         assert evidence_of(client)[q] is expected
 
 
+def test_chat_api_context_questions_no_repeat_and_travel_relevance(client):
+    # Sudah menyebut durasi, keparahan, dan usia -> tidak boleh ditanya ulang
+    _chat_post(client, "/api/chat", {"message": "saya ada jerawat bernanah dan komedo sudah 3 hari, ringan, usia 25 tahun"})
+    res = _chat_post(client, "/api/chat", {"message": "tidak ada"})
+    data = res.get_json()
+    asked_ctx = []
+    while data["stage"] == "tanya":
+        last = data["messages"][-1]
+        if last.get("kind") == "context_question":
+            asked_ctx.append(last["context_q"])
+        res = _chat_post(client, "/api/chat", {"message": "tidak"})
+        data = res.get_json()
+    assert data["stage"] == "selesai"
+    assert asked_ctx == []  # jerawat tidak butuh travel, dan duration/severity/age sudah disebut
+
+    # Demam tanpa menyebut durasi/keparahan/usia/bepergian -> travel harus ditanyakan
+    _chat_post(client, "/api/chat/reset", {})
+    _chat_post(client, "/api/chat", {"message": "saya demam dan menggigil"})
+    res = _chat_post(client, "/api/chat", {"message": "tidak ada"})
+    data = res.get_json()
+    asked_ctx2 = []
+    while data["stage"] == "tanya":
+        last = data["messages"][-1]
+        if last.get("kind") == "context_question":
+            asked_ctx2.append(last["context_q"])
+        res = _chat_post(client, "/api/chat", {"message": "tidak"})
+        data = res.get_json()
+    assert data["stage"] == "selesai"
+    assert "travel" in asked_ctx2 and "duration" in asked_ctx2
+
+
 def test_chat_api_tanya_full_sentence_negation_and_idioms(client):
     _chat_post(client, "/api/chat", {"message": "saya sakit kepala"})
     _chat_post(client, "/api/chat", {"message": "tidak ada"})
@@ -277,4 +308,61 @@ def test_chat_api_tanya_full_sentence_negation_and_idioms(client):
         res = _chat_post(client, "/api/chat", {"message": msg})
         assert res.status_code == 200
         assert evidence_of(client)[sid] is expected
+
+
+def test_chat_api_tanya_slang_unsure_and_ambiguous_clarification(client):
+    _chat_post(client, "/api/chat", {"message": "saya demam dan batuk"})
+    res = _chat_post(client, "/api/chat", {"message": "tidak ada"})
+    q1 = res.get_json()["messages"][-1]["qid"]
+
+    # Ambigu: "pernah sekali" harus meminta klarifikasi tanpa mencatat jawaban dulu
+    res = _chat_post(client, "/api/chat", {"message": "pernah sekali"})
+    assert res.status_code == 200
+    assert q1 not in evidence_of(client)
+    assert "sekarang" in res.get_json()["messages"][-1]["text"].lower()
+
+    # Jawaban wajar: "he eh" -> ya, "ya allah saya gak tau" -> tidak_yakin, "sedikit" -> ya
+    for msg, expected in (
+        ("he eh", True),
+        ("ya allah saya gak tau", None),
+        ("sedikit", True),
+    ):
+        data = res.get_json()
+        if data["stage"] != "tanya":
+            break
+        q = data["messages"][-1]["qid"]
+        res = _chat_post(client, "/api/chat", {"message": msg})
+        assert res.status_code == 200
+        assert evidence_of(client)[q] is expected
+
+
+def test_chat_api_context_questions_no_repeat_and_travel_relevance(client):
+    # Sudah menyebut durasi, keparahan, dan usia -> tidak boleh ditanya ulang
+    _chat_post(client, "/api/chat", {"message": "saya ada jerawat bernanah dan komedo sudah 3 hari, ringan, usia 25 tahun"})
+    res = _chat_post(client, "/api/chat", {"message": "tidak ada"})
+    data = res.get_json()
+    asked_ctx = []
+    while data["stage"] == "tanya":
+        last = data["messages"][-1]
+        if last.get("kind") == "context_question":
+            asked_ctx.append(last["context_q"])
+        res = _chat_post(client, "/api/chat", {"message": "tidak"})
+        data = res.get_json()
+    assert data["stage"] == "selesai"
+    assert asked_ctx == []  # jerawat tidak butuh travel, dan duration/severity/age sudah disebut
+
+    # Demam tanpa menyebut durasi/keparahan/usia/bepergian -> travel harus ditanyakan
+    _chat_post(client, "/api/chat/reset", {})
+    _chat_post(client, "/api/chat", {"message": "saya demam dan menggigil"})
+    res = _chat_post(client, "/api/chat", {"message": "tidak ada"})
+    data = res.get_json()
+    asked_ctx2 = []
+    while data["stage"] == "tanya":
+        last = data["messages"][-1]
+        if last.get("kind") == "context_question":
+            asked_ctx2.append(last["context_q"])
+        res = _chat_post(client, "/api/chat", {"message": "tidak"})
+        data = res.get_json()
+    assert data["stage"] == "selesai"
+    assert "travel" in asked_ctx2 and "duration" in asked_ctx2
 

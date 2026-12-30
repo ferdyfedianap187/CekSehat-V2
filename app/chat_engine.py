@@ -9,7 +9,9 @@ import re
 from .diseases import BY_LABEL
 from .emergency import RED_FLAGS, SOURCES, check_evidence, check_text
 from .followup_questions import MAX_QUESTIONS, followup_questions, next_question
+from .llm_extractor import extract_with_fallback
 from .nlp import NEGATIVE, POSITIVE, analyze
+from .predict import rank
 from .screening_validation import FOREIGN, TYPICAL, assess, profile
 from .symptoms import IDS, label_of
 
@@ -22,7 +24,7 @@ _GREETINGS = {
 _THANKS = {"terima kasih", "makasih", "thanks", "thank you", "oke terima kasih", "sip makasih"}
 
 _YES_PATTERNS = re.compile(
-    r"^(?:ya|iya|iyaa|yaa|betul|benar|ada|mengalami|saya alami|ya,? saya alami|yup|yep|hooh|iya ada|benar ada|betul ada|kadang(?:-kadang)?|lumayan)\b",
+    r"^(?:ya|iya|iyaa|yaa|betul|benar|ada|mengalami|saya alami|ya,? saya alami|yup|yep|hooh|he\s*eh|iya ada|benar ada|betul ada|kadang(?:-kadang)?|lumayan|sedikit)\b",
     re.I,
 )
 _NO_PATTERNS = re.compile(
@@ -30,9 +32,10 @@ _NO_PATTERNS = re.compile(
     re.I,
 )
 _UNSURE_PATTERNS = re.compile(
-    r"^(?:tidak yakin|belum yakin|ragu|kurang tahu|tidak tahu|gak tahu|gatau|entah|mungkin|kurang yakin|belum tahu|sepertinya(?: iya)?|kayaknya)\b",
+    r"^(?:(?:ya\s+allah\s+)?(?:saya\s+)?(?:tidak|ga|gak|enggak|nggak)\s+ta[uh]u?|tidak yakin|belum yakin|ragu|kurang tahu|tidak tahu|gak tahu|gatau|entah|mungkin|kurang yakin|belum tahu|sepertinya(?: iya)?|kayaknya)\b",
     re.I,
 )
+_AMBIGUOUS_PAST = re.compile(r"^(?:pernah(?:\s+sekali)?|dulu\s+pernah)\b", re.I)
 
 _HEALTH_HINTS = (
     "sakit", "nyeri", "perih", "linu", "pegal", "demam", "batuk", "pilek", "pusing",
@@ -141,10 +144,78 @@ def _make_emergency_payload(flags, state=None):
     }
 
 
+_TRAVEL_CANDIDATES = {"Malaria", "Dengue", "Typhoid", "hepatitis A"}
+
+_CONTEXT_PROMPTS = {
+    "duration": (
+        "DURASI KELUHAN",
+        "Sudah berapa lama keluhan ini kamu rasakan (misalnya: sejak pagi, 2 hari, atau 1 minggu)?",
+    ),
+    "severity": (
+        "TINGKAT KEPARAHAN",
+        "Seberapa berat keluhan ini mengganggu aktivitasmu saat ini: ringan, sedang, atau berat?",
+    ),
+    "age": (
+        "USIA",
+        "Berapa usiamu saat ini? (CekSehat ditujukan untuk orang dewasa.)",
+    ),
+    "travel": (
+        "RIWAYAT BEPERGIAN",
+        "Dalam 2–4 minggu terakhir, apakah kamu baru bepergian ke luar kota atau daerah endemis?",
+    ),
+}
+
+
+def _extract_context(text):
+    low = text.lower()
+    ctx = {}
+    age_m = re.search(r"\b(?:umur|usia)\s*(\d{1,3})\s*(?:tahun|thn|th)?\b", low)
+    if not age_m:
+        age_m = re.search(r"\b(\d{1,2})\s*(?:tahun|thn)\b", low)
+    if age_m:
+        val = int(age_m.group(1))
+        if 1 <= val <= 120:
+            ctx["age"] = f"{val} tahun"
+
+    if re.search(r"\b(?:ringan|sedikit|agak)\b", low):
+        ctx["severity"] = "ringan"
+    elif re.search(r"\b(?:sedang|lumayan|cukup mengganggu)\b", low):
+        ctx["severity"] = "sedang"
+    elif re.search(r"\b(?:berat|parah|sangat mengganggu|banget|hebat)\b", low):
+        ctx["severity"] = "berat"
+
+    if re.search(r"\b(?:bepergian|keluar kota|luar kota|pulang dari|mudik|daerah endemis|travel)\b", low):
+        ctx["travel"] = "tidak" if re.search(r"\b(?:tidak|gak|ga|belum)\b", low) else "ya"
+    return ctx
+
+
+def _needs_travel(state):
+    ev = state.get("evidence", {})
+    if ev.get("fever") is True:
+        return True
+    known = [k for k, v in ev.items() if v is not None]
+    if not known:
+        return False
+    top_labels = {lbl for lbl, _ in rank(ev)[:3]}
+    return bool(top_labels & _TRAVEL_CANDIDATES)
+
+
+def _next_context_question(state):
+    asked = set(state.get("context_asked", []))
+    order = ["duration", "severity", "age"]
+    if _needs_travel(state):
+        order.append("travel")
+    for key in order:
+        if key not in asked and not state.get(key):
+            return key
+    return None
+
+
 def _advance_chat(state):
     has_positive = any(v is True for v in state["evidence"].values())
     qid = next_question(state["evidence"], len(state["asked"])) if has_positive else None
     state["question"] = qid
+    state["context_q"] = None
     if qid:
         state["stage"] = "tanya"
         nomor = len(state["asked"]) + 1
@@ -157,20 +228,36 @@ def _advance_chat(state):
             "nomor": nomor,
             "maksimum": MAX_QUESTIONS,
         })
-    else:
-        state["stage"] = "selesai"
-        result = build_result_data(state["evidence"])
+        return
+
+    ctx_key = _next_context_question(state) if has_positive else None
+    if ctx_key:
+        state["stage"] = "tanya"
+        state["context_q"] = ctx_key
+        state.setdefault("context_asked", []).append(ctx_key)
+        kicker, prompt = _CONTEXT_PROMPTS[ctx_key]
         state["chat_messages"].append({
             "role": "bot",
-            "kind": "result",
-            "text": (
-                "Terima kasih sudah menjawab pertanyaan saya. Berikut ringkasan skrining awal "
-                "berdasarkan keluhan dan jawaban yang kamu berikan:"
-            ),
-            "result": result,
-            "notes": state.get("notes", []),
-            "nyeri_dada": state["evidence"].get("chest_pain") is True,
+            "kind": "context_question",
+            "kicker": kicker,
+            "text": prompt,
+            "context_q": ctx_key,
         })
+        return
+
+    state["stage"] = "selesai"
+    result = build_result_data(state["evidence"])
+    state["chat_messages"].append({
+        "role": "bot",
+        "kind": "result",
+        "text": (
+            "Terima kasih sudah menjawab pertanyaan saya. Berikut ringkasan skrining awal "
+            "berdasarkan keluhan dan jawaban yang kamu berikan:"
+        ),
+        "result": result,
+        "notes": state.get("notes", []),
+        "nyeri_dada": state["evidence"].get("chest_pain") is True,
+    })
 
 
 def initial_chat_state():
@@ -259,7 +346,8 @@ def handle_chat_turn(state, user_text, quick_answer=None):
             })
             return {"state": state}
 
-        result = analyze(text)
+        extracted = extract_with_fallback(text, consent=bool(state.get("llm_consent", False)))
+        result = extracted.analysis
         pos_ids = [sid for sid, st in result.status.items() if st == POSITIVE]
         neg_ids = [sid for sid, st in result.status.items() if st == NEGATIVE]
         unc_ids = [sid for sid, st in result.status.items() if st == "uncertain"]
@@ -294,13 +382,30 @@ def handle_chat_turn(state, user_text, quick_answer=None):
         for sid in neg_ids:
             evidence[sid] = False
 
+        ctx_init = _extract_context(text)
+        severity = extracted.severity or ctx_init.get("severity", "")
+        age = ctx_init.get("age", "")
+        travel = ctx_init.get("travel", "")
+
         notes = list(result.notes)
         if result.duration:
             notes.append(f"Durasi yang disebutkan: {result.duration}.")
+        if severity:
+            notes.append(f"Tingkat keparahan: {severity}.")
+        if age:
+            notes.append(f"Usia: {age}.")
+        if travel:
+            notes.append(f"Riwayat bepergian: {travel}.")
 
         state["keluhan"] = text
         state["detected"] = result.status
         state["notes"] = notes
+        state["duration"] = result.duration
+        state["severity"] = severity
+        state["age"] = age
+        state["travel"] = travel
+        state["context_asked"] = []
+        state["context_q"] = None
         state["evidence"] = evidence
         state["asked"] = []
 
@@ -403,6 +508,37 @@ def handle_chat_turn(state, user_text, quick_answer=None):
 
     # 3) Tahap pertanyaan lanjutan (tanya)
     if state["stage"] == "tanya":
+        ctx_q = state.get("context_q")
+        if ctx_q:
+            state[ctx_q] = text
+            label_ctx = {
+                "duration": "Durasi",
+                "severity": "Tingkat keparahan",
+                "age": "Usia",
+                "travel": "Riwayat bepergian",
+            }[ctx_q]
+            if text.lower() not in {"tidak", "tidak ada", "tidak tahu", "skip", "-"}:
+                state.setdefault("notes", []).append(f"{label_ctx}: {text}.")
+            state["context_q"] = None
+            _advance_chat(state)
+            return {"state": state}
+
+        qid = state.get("question")
+        if not quick_answer and qid and _AMBIGUOUS_PAST.match(text.strip()):
+            state["chat_messages"].append({
+                "role": "bot",
+                "kind": "question",
+                "kicker": f"KLARIFIKASI · PERTANYAAN {len(state['asked']) + 1}",
+                "text": (
+                    "Maksudmu keluhan itu sedang kamu alami sekarang, atau hanya pernah terjadi di waktu lalu? "
+                    f"Jawab \"Ya\" jika masih dialami sekarang, atau \"Tidak\" jika saat ini tidak: {followup_questions[qid]}"
+                ),
+                "qid": qid,
+                "nomor": len(state["asked"]) + 1,
+                "maksimum": MAX_QUESTIONS,
+            })
+            return {"state": state}
+
         if norm in _THANKS:
             qid = state.get("question")
             state["chat_messages"].append({

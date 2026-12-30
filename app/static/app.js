@@ -296,6 +296,7 @@
     var sidebarToggle = document.getElementById("sidebarToggle");
     var sidebarClose = document.getElementById("sidebarClose");
     var sidebarBackdrop = document.getElementById("sidebarBackdrop");
+    var llmConsentCheck = document.getElementById("llmConsentCheck");
     var busy = false;
 
     function scrollToBottom() {
@@ -556,6 +557,7 @@
         body: JSON.stringify({
           message: trimmed,
           quick_answer: quickAnswer || null,
+          llm_consent: llmConsentCheck ? Boolean(llmConsentCheck.checked) : false,
         }),
       })
         .then(function (res) {

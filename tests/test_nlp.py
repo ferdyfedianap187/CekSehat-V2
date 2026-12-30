@@ -58,6 +58,13 @@ CASES = [
     ("cuaca hari ini panas", {}),
     ("halo apa kabar", {}),
     ("", {}),
+    # Tahap 3: kasus slang/daerah/konteks baru
+    ("badan saya greges", {"fever": P, "fatigue": P}),
+    ("ga doyan makan", {"loss_of_appetite": P}),
+    ("kepala saya cekot-cekot", {"headache": P}),
+    ("dada saya panas habis makan", {"acidity": P}),
+    ("kemarin demam sekarang sudah sembuh", {"fever": N}),
+    ("eneg pengen muntah", {"nausea": P}),
 ]
 
 
@@ -72,3 +79,40 @@ def test_legacy_interface_returns_only_positive():
 
 def test_duration_extracted():
     assert analyze("demam sudah 3 hari").duration == "3 hari"
+
+
+def test_llm_extractor_consent_validation_and_fallback(monkeypatch):
+    from app.llm_extractor import extract_with_fallback, validate_llm_json
+
+    status, dur, sev = validate_llm_json(
+        '{"symptoms": {"fever": "ya", "invalid_id": "ya", "cough": "tidak"}, "duration": "2 hari", "severity": "sedang"}'
+    )
+    assert status == {"fever": P, "cough": N}
+    assert dur == "2 hari" and sev == "sedang"
+
+    monkeypatch.setenv("CEKSEHAT_LLM_PROVIDER", "openai")
+    monkeypatch.setenv("CEKSEHAT_LLM_MODEL", "gpt-4o-mini")
+    monkeypatch.setenv("CEKSEHAT_LLM_API_KEY", "dummy-test-key")
+
+    called = {"count": 0}
+
+    def fake_caller(text, cfg):
+        called["count"] += 1
+        return '{"symptoms": {"fatigue": "ya"}, "duration": "3 hari", "severity": "ringan"}'
+
+    # Tanpa consent, LLM tidak boleh dipanggil
+    res_no = extract_with_fallback("saya demam", consent=False, caller=fake_caller)
+    assert called["count"] == 0 and not res_no.used_llm
+
+    # Dengan consent, LLM dipanggil dan hasilnya digabung
+    res_yes = extract_with_fallback("saya demam", consent=True, caller=fake_caller)
+    assert called["count"] == 1 and res_yes.used_llm
+    assert res_yes.analysis.status["fever"] == P and res_yes.analysis.status["fatigue"] == P
+    assert res_yes.severity == "ringan"
+
+    # Jika API gagal, fallback ke NLP lokal
+    def failing_caller(text, cfg):
+        raise OSError("network error")
+
+    res_fb = extract_with_fallback("saya demam", consent=True, caller=failing_caller)
+    assert not res_fb.used_llm and res_fb.analysis.status["fever"] == P

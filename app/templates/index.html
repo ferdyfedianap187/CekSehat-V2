@@ -191,6 +191,12 @@ endblock %}
         </div>
 
         <div class="cs-composer-wrap">
+            {% if llm_configured %}
+            <label class="llm-consent-row">
+                <input type="checkbox" id="llmConsentCheck" {% if llm_consent %}checked{% endif %}>
+                <span>Izinkan teks dikirim ke layanan AI eksternal untuk pembacaan gejala lebih lanjut (opsional)</span>
+            </label>
+            {% endif %}
             <form class="chat-input-bar" id="chatForm" action="{{ url_for('main.skrining') }}" method="POST">
                 {{ csrf() }}
                 <label class="sr-only" for="keluhan">Ketik keluhan atau jawaban Anda</label>

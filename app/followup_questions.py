@@ -56,7 +56,7 @@ def next_question(evidence, asked, model=None):
     weights = weights / weights.sum()
     base = _entropy(weights)
 
-    best, best_key = None, (-1.0, -1.0)
+    best, best_key = None, (-1.0, -1.0, -1.0)
     for column, sid in enumerate(IDS):
         if sid in evidence or not (profiles[:, column] >= TYPICAL).any():
             continue
@@ -65,8 +65,9 @@ def next_question(evidence, asked, model=None):
         for p, likelihood in ((p_yes, profiles[:, column]), (1 - p_yes, 1 - profiles[:, column])):
             if p > 0:
                 gain -= p * _entropy(weights * likelihood / p)
-        # bila imbang, utamakan gejala yang lazim pada kandidat utama
-        key = (round(gain, 4), float(top[sid]))
+        # Prioritaskan relevansi terhadap keluhan utama (kandidat teratas) lalu pemisahan kandidat
+        relevant = 1.0 if top[sid] >= TYPICAL else 0.0
+        key = (round(gain, 4), relevant, float(top[sid]))
         if key > best_key:
             best, best_key = sid, key
     if best is not None and (best_key[0] >= 0.01 or best_key[1] >= TYPICAL):

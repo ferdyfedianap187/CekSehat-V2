@@ -3333,6 +3333,21 @@ textarea:focus {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, #ffffff 22%);
 }
 
+.llm-consent-row {
+  max-width: 780px;
+  margin: 0 auto 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.llm-consent-row input {
+  accent-color: var(--green);
+}
+
 .cs-composer-wrap .chat-input-bar {
   max-width: 780px;
   margin: 0 auto;

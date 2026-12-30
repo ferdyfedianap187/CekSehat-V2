@@ -1,0 +1,2 @@
+{"id": "real_001", "source": "asli", "split": "test", "category": "baku", "text": "CONTOH: Saya demam dan batuk sejak kemarin.", "symptoms": {"fever": "ya", "cough": "ya"}, "duration": "sejak kemarin", "emergency": false}
+{"id": "real_002", "source": "asli", "split": "test", "category": "gaul", "text": "CONTOH: kepala puyeng bgt tapi ga mual", "symptoms": {"headache": "ragu", "dizziness": "ragu", "nausea": "tidak"}, "duration": "", "emergency": false}

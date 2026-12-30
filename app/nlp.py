@@ -20,6 +20,7 @@ NORMALIZE = {
     "gatel": "gatal", "item": "hitam", "idung": "hidung", "idungnya": "hidung", "ngilu": "nyeri",
     "linu": "nyeri", "meler2": "meler", "dri": "dari", "hr": "hari", "mnggu": "minggu", "tdi": "tadi",
     "puyeng": "pusing", "mumet": "pusing", "gejala2": "gejala", "bab2": "bab", "keliatan": "kelihatan",
+    "kmrn": "kemarin", "mampet": "tersumbat", "burem": "buram", "mriang": "meriang",
 }
 # Kata umum yang tidak boleh "dikoreksi" menjadi kata gejala.
 PROTECTED = {
@@ -227,7 +228,7 @@ def _negated_after(tokens, end):
     if re.match(r"^(saya )?((sih|nya) )?(sudah )?(tidak|belum) (turun|hilang|sembuh|reda|berhenti|membaik|kunjung)", tail):
         return False
     return bool(re.match(
-        r"^(saya )?((sih|juga) )?(tidak ada|tidak$|tidak lagi|sudah tidak|sudah hilang|sudah sembuh|sudah reda|sudah berhenti|sama sekali tidak|enggak$)",
+        r"^(?:saya )?(?:(?:sih|juga|sekarang) )*(?:tidak ada|tidak$|tidak lagi|sudah tidak|sudah hilang|sudah sembuh|sudah reda|sudah berhenti|sama sekali tidak|enggak$)",
         tail))
 
 
@@ -236,7 +237,11 @@ def _duration(text):
     match = re.search(rf"\b{number}\s*(jam|hari|minggu|bulan)\b", text)
     if match:
         return match.group(0).replace("se ", "se")
-    match = re.search(r"\bse(hari|minggu|bulan)\b|\bsejak (kemarin|tadi pagi|tadi malam|semalam)\b", text)
+    match = re.search(
+        r"\bse(hari|harian|minggu|bulan)\b|\bsejak (kemarin|tadi pagi|tadi malam|semalam|pagi|malam)\b"
+        r"|\b(tadi pagi|tadi malam|semalam|seharian|bulan ini|minggu lalu|bulan lalu|tahun lalu)\b",
+        text,
+    )
     return match.group(0) if match else ""
 
 
@@ -260,6 +265,11 @@ def analyze(text):
             continue
         # "panas dalam" bukan demam
         if phrase_words[-1] == "panas" and end + 1 < len(tokens) and tokens[end + 1].text == "dalam":
+            continue
+        # "dada saya panas" / "perut saya panas" bukan demam
+        if sid == "fever" and span == "saya panas" and any(
+            w in {"dada", "perut", "lambung", "ulu", "tenggorokan", "kulit", "mata"} for w in before
+        ):
             continue
 
         owns_negator = any(w in NEGATORS for w in phrase_words)
