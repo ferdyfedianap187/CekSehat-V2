@@ -73,11 +73,21 @@
                 </details>
             </div>
             {% else %}
-            <a class="sidebar-profile guest-profile" href="{{ url_for('main.login') }}">
+            <div class="sidebar-profile-row guest-profile">
                 <span class="sidebar-avatar sidebar-avatar-fallback">T</span>
-                <span class="sidebar-profile-text"><strong>Pengguna Tamu</strong><small>Login untuk menyimpan riwayat</small></span>
-            </a>
-            <a class="sidebar-account-register" href="{{ url_for('main.register') }}">Login / Buat akun</a>
+                <span class="sidebar-profile-text">
+                    <strong>Pengguna Tamu</strong>
+                    <small>Belum login</small>
+                </span>
+                <details class="sidebar-profile-menu">
+                    <summary class="sidebar-profile-more" aria-label="Buka menu pengguna tamu" title="Menu akun">···</summary>
+                    <div class="sidebar-profile-dropdown">
+                        <a href="{{ url_for('main.login') }}">
+                            <span aria-hidden="true">↪</span> Login
+                        </a>
+                    </div>
+                </details>
+            </div>
             {% endif %}
         </div>
     </aside>
