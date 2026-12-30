@@ -11,8 +11,8 @@ from sklearn.model_selection import train_test_split
 
 from app.ml.data import ROOT, load_unique
 from app.ml.model import EvidenceNB
-from app.predict import load_model
-from app.screening_validation import assess, profile
+from app.predict import load_model, rank
+from app.screening_validation import assess, evidence_fit, profile
 from app.followup_questions import next_question
 from app.symptoms import IDS
 
@@ -28,6 +28,7 @@ def simulate_case(model, row, rng):
     selected = rng.choice(positive, size=min(START_SYMPTOMS, len(positive)), replace=False)
     evidence = {IDS[i]: True for i in selected}
     initial_ids = set(evidence)
+    initial_ranking = rank(evidence, model)
     asked_answers = {}
     while True:
         sid = next_question(evidence, len(asked_answers), model)
@@ -36,7 +37,7 @@ def simulate_case(model, row, rng):
         answer = bool(row[IDS.index(sid)])
         evidence[sid] = answer
         asked_answers[sid] = answer
-    return assess(evidence, model), initial_ids, asked_answers
+    return assess(evidence, model), initial_ids, initial_ranking, asked_answers, dict(evidence)
 
 
 def main():
@@ -62,7 +63,9 @@ def main():
 
     for _ in range(REPEATS):
         for idx in rng.permutation(len(X_holdout)):
-            result, initial_ids, asked_answers = simulate_case(model, X_holdout[idx], rng)
+            result, initial_ids, initial_ranking, asked_answers, final_evidence = simulate_case(
+                model, X_holdout[idx], rng
+            )
             total_cases += 1
             asked_counts.append(len(asked_answers))
             if not result["ok"]:
@@ -85,11 +88,22 @@ def main():
                     status = "tidak_ditanyakan"
                 pair_symptom_status[pair][sid][status] += 1
 
-            if len(pair_examples[pair]) < 3:
+            if len(pair_examples[pair]) < 5:
+                final_top = result["ranking"][:3]
+                initial_top = initial_ranking[:3]
                 pair_examples[pair].append({
-                    "top3": [label for label, _ in result["ranking"][:3]],
+                    "top3_awal": [{"label": label, "skor": round(score, 6)}
+                                  for label, score in initial_top],
+                    "top3_akhir": [{"label": label, "skor": round(score, 6)}
+                                   for label, score in final_top],
+                    "selisih_skor_top2_akhir": round(
+                        final_top[0][1] - final_top[1][1], 6
+                    ) if len(final_top) > 1 else None,
+                    "fit_kandidat_sebenarnya": round(evidence_fit(final_evidence, truth, model), 4),
+                    "fit_kandidat_prediksi": round(evidence_fit(final_evidence, predicted, model), 4),
                     "gejala_awal": sorted(initial_ids),
                     "jawaban_lanjutan": asked_answers,
+                    "evidence_akhir": final_evidence,
                 })
 
     rows = []
@@ -131,8 +145,7 @@ def main():
         "pasangan_kesalahan": rows,
         "catatan": (
             "Simulasi menjawab sesuai pola dataset. Selisih profil adalah pembeda statistik, "
-            "bukan bukti klinis. Gejala yang tidak ditanyakan bisa jadi tidak dipilih oleh "
-            "algoritma atau sudah tercatat pada input awal."
+            "bukan bukti klinis. Skor dan evidence fit bukan probabilitas klinis."
         ),
     }
 
@@ -173,12 +186,25 @@ def main():
                 f"{symptom['ditanya_tidak']} | {symptom['tidak_ditanyakan']} |"
             )
         lines.append("")
+        lines.append("#### Detail kasus salah (maksimal 5 contoh)")
+        lines.append("")
+        for number, example in enumerate(item["contoh"], 1):
+            lines += [
+                f"**Kasus {number}**",
+                f"- Top 3 awal: {example['top3_awal']}",
+                f"- Top 3 akhir: {example['top3_akhir']}",
+                f"- Selisih skor top-2 akhir: {example['selisih_skor_top2_akhir']}",
+                f"- Evidence fit kandidat sebenarnya/prediksi: "
+                f"{example['fit_kandidat_sebenarnya']} / {example['fit_kandidat_prediksi']}",
+                f"- Gejala awal: {example['gejala_awal']}",
+                f"- Jawaban lanjutan: {example['jawaban_lanjutan']}",
+                "",
+            ]
     lines += [
         "## Batasan",
         "",
         "Simulasi menjawab pertanyaan sesuai pola dataset, bukan jawaban pasien nyata. "
-        "Selisih profil hanya menunjukkan pembeda statistik dalam dataset dan tidak "
-        "boleh dianggap sebagai bukti klinis atau dasar diagnosis.",
+        "Selisih profil, skor, dan evidence fit bukan bukti klinis atau probabilitas sakit.",
     ]
     (REPORTS / "followup_analysis.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
