@@ -11,8 +11,7 @@
     {% endfor %}
 </span>
 {% endmacro %}
-{% block title %}{% if tahap == 'awal' %}CekSehat — Asisten Skrining Kesehatan{% else %}Skrining — CekSehat{% endif %}{%
-endblock %}
+{% block title %}CekSehat{% endblock %}
 {% block site_header %}{% if tahap != 'awal' %}{{ super() }}{% endif %}{% endblock %}
 {% block site_footer %}{% if tahap != 'awal' %}{{ super() }}{% endif %}{% endblock %}
 {% block content %}
