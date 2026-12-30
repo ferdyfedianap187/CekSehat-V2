@@ -53,8 +53,21 @@ def store(state):
 
 
 def persist_history(state):
-    if session.get("user_id") and state:
-        conversation_id = history_store.save_conversation(session["user_id"], session.get("conversation_id"), state)
+    # Jangan membuat riwayat hanya karena halaman dibuka, login, atau logout.
+    # Simpan hanya percakapan yang benar-benar berisi pesan dari pengguna.
+    has_user_message = (
+        isinstance(state, dict)
+        and any(
+            isinstance(message, dict)
+            and message.get("role") == "user"
+            and str(message.get("content", "")).strip()
+            for message in state.get("chat_messages", [])
+        )
+    )
+    if session.get("user_id") and has_user_message:
+        conversation_id = history_store.save_conversation(
+            session["user_id"], session.get("conversation_id"), state
+        )
         if conversation_id:
             session["conversation_id"] = conversation_id
 
