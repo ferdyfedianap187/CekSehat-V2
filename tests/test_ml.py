@@ -3,6 +3,7 @@ import numpy as np
 import pytest
 
 from app.diseases import LABELS
+from app.followup_questions import next_question
 from app.ml.data import TARGET, load_unique
 from app.ml.model import EvidenceNB
 from app.predict import MODEL_PATH, load_model, rank, vectorize
@@ -33,8 +34,8 @@ def test_training_is_reproducible():
 def test_unknown_is_not_negative():
     unknown = rank({"cough": True, "phlegm": None})
     absent = rank({"cough": True})
-    assert unknown == absent                      # "tidak yakin" = tidak diketahui
-    assert rank({"cough": True, "fever": False}) != absent   # "tidak" adalah informasi
+    assert unknown == absent
+    assert rank({"cough": True, "fever": False}) != absent
 
 
 def test_negative_never_counts_as_positive():
@@ -57,7 +58,6 @@ def test_no_fixed_three_symptom_rule():
     assert result["ok"] and result["ranking"][0][0] == "Acne"
 
 
-
 def test_evidence_fit_penalizes_conflicting_answers():
     class DummyModel:
         classes_ = np.array(["Acne"])
@@ -73,3 +73,35 @@ def test_evidence_fit_penalizes_conflicting_answers():
                    "cough": True, "fever": True}
 
     assert evidence_fit(matching, "Acne", model) > evidence_fit(conflicting, "Acne", model)
+
+
+def test_followup_prefers_symptom_that_separates_candidates():
+    class DummyModel:
+        classes_ = np.array(["A", "B", "C"])
+        theta_ = np.full((3, len(IDS)), 0.1)
+
+        def predict_proba(self, _):
+            return np.array([[0.7, 0.2, 0.1]])
+
+    model = DummyModel()
+    fever = IDS.index("fever")
+    headache = IDS.index("headache")
+    model.theta_[:, fever] = [0.40, 0.10, 0.15]
+    model.theta_[:, headache] = [0.80, 0.80, 0.80]
+
+    assert next_question({}, asked=0, model=model) == "fever"
+
+
+def test_followup_does_not_repeat_answered_symptom():
+    class DummyModel:
+        classes_ = np.array(["A", "B", "C"])
+        theta_ = np.full((3, len(IDS)), 0.1)
+
+        def predict_proba(self, _):
+            return np.array([[0.7, 0.2, 0.1]])
+
+    model = DummyModel()
+    model.theta_[:, IDS.index("fever")] = [0.40, 0.10, 0.15]
+    model.theta_[:, IDS.index("headache")] = [0.80, 0.80, 0.80]
+
+    assert next_question({"fever": None}, asked=0, model=model) != "fever"
