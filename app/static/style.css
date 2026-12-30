@@ -3463,7 +3463,7 @@ textarea:focus {
 .sidebar-account-email { display:block; overflow-wrap:anywhere; color:var(--muted); font-size:11px; margin-bottom:7px; }
 .sidebar-account-link, .sidebar-account-register { display:block; width:100%; border:0; background:transparent; color:var(--green-dark); text-align:left; text-decoration:none; font:inherit; font-size:12px; font-weight:700; padding:5px 0; cursor:pointer; }
 .sidebar-account-register { color:#52676a; }
-.sidebar-history { margin-top:18px; min-height:0; overflow-y:auto; }
+.sidebar-history { flex:1; margin-top:18px; min-height:0; overflow-y:auto; }
 .sidebar-history h2 { margin:0 0 9px 5px; color:#63736f; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; }
 .history-list { display:flex; flex-direction:column; gap:5px; }
 .history-item { display:flex; align-items:center; gap:4px; }
