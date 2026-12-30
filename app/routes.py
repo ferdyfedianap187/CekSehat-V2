@@ -124,6 +124,7 @@ def api_chat():
     if outcome.get("emergency"):
         persist_history(state)
         session_store.delete(session.pop("sid", ""))
+        session.pop("conversation_id", None)
         return jsonify({
             "stage": "darurat",
             "emergency": True,
