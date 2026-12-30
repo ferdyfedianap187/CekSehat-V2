@@ -299,6 +299,69 @@
     var llmConsentCheck = document.getElementById("llmConsentCheck");
     var busy = false;
 
+    var historyList = document.getElementById("historyList");
+
+    function loadHistory() {
+      if (!historyList) return;
+      fetch("/api/history").then(function (res) {
+        if (res.status === 401) return { items: [] };
+        return res.json();
+      }).then(function (data) {
+        historyList.innerHTML = "";
+        var items = data.items || [];
+        if (!items.length) {
+          historyList.appendChild(el("p", "history-empty", "Belum ada riwayat skrining tersimpan."));
+          return;
+        }
+        items.forEach(function (item) {
+          var row = el("div", "history-item");
+          var open = el("button", "history-open", item.title || "Skrining");
+          open.type = "button";
+          open.setAttribute("data-history-open", item.id);
+          var remove = el("button", "history-delete", "×");
+          remove.type = "button";
+          remove.setAttribute("aria-label", "Hapus riwayat");
+          remove.setAttribute("data-history-delete", item.id);
+          row.appendChild(open);
+          row.appendChild(remove);
+          historyList.appendChild(row);
+        });
+      }).catch(function () {
+        historyList.innerHTML = "";
+        historyList.appendChild(el("p", "history-empty", "Riwayat belum dapat dimuat."));
+      });
+    }
+
+    function openHistory(id) {
+      if (busy) return;
+      setBusy(true);
+      fetch("/api/history/" + encodeURIComponent(id), {
+        method: "POST", headers: { "X-CSRF-Token": csrf }
+      }).then(function (res) {
+        return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+      }).then(function (resp) {
+        if (!resp.ok) { showToast(resp.data.error || "Riwayat tidak dapat dibuka.", "warn"); return; }
+        renderMessages(resp.data.messages || [], resp.data.stage || "awal");
+        closeMobileSidebar();
+        showToast("Riwayat skrining dibuka.");
+      }).catch(function () {
+        showToast("Gagal membuka riwayat.", "warn");
+      }).finally(function () { setBusy(false); });
+    }
+
+    function deleteHistory(id) {
+      if (!window.confirm("Hapus riwayat skrining ini?")) return;
+      fetch("/api/history/" + encodeURIComponent(id) + "/delete", {
+        method: "POST", headers: { "X-CSRF-Token": csrf }
+      }).then(function (res) {
+        return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+      }).then(function (resp) {
+        if (!resp.ok) { showToast(resp.data.error || "Riwayat gagal dihapus.", "warn"); return; }
+        loadHistory();
+        showToast("Riwayat skrining dihapus.");
+      }).catch(function () { showToast("Gagal menghapus riwayat.", "warn"); });
+    }
+
     function scrollToBottom() {
       if (scrollWrap) {
         scrollWrap.scrollTop = scrollWrap.scrollHeight;
@@ -573,6 +636,7 @@
             return;
           }
           renderMessages(resp.data.messages || [], resp.data.stage);
+          loadHistory();
         })
         .catch(function () {
           showToast("Koneksi terganggu. Silakan coba lagi.", "warn");
@@ -601,6 +665,7 @@
         })
         .then(function (data) {
           renderMessages(data.messages || [], data.stage || "awal");
+          loadHistory();
           if (input) {
             input.value = "";
             autoResize();
@@ -632,6 +697,16 @@
         }
       });
       autoResize();
+    }
+
+    if (historyList) {
+      historyList.addEventListener("click", function (e) {
+        var openBtn = e.target.closest("[data-history-open]");
+        if (openBtn) { openHistory(openBtn.getAttribute("data-history-open")); return; }
+        var deleteBtn = e.target.closest("[data-history-delete]");
+        if (deleteBtn) deleteHistory(deleteBtn.getAttribute("data-history-delete"));
+      });
+      loadHistory();
     }
 
     if (messagesEl) {
