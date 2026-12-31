@@ -4092,3 +4092,11 @@ textarea:focus {
 .about-hero-copy>p,.about-section-heading>p,.about-prose,.about-highlight p,.about-tech-grid p,.about-process p,.about-method-grid p{font-weight:400}
 .about-hero-actions .button,.about-cta .button,.about-top-link{font-size:12px;font-weight:650;letter-spacing:0}
 @media(max-width:760px){.about-team-list{grid-template-columns:1fr}}
+
+
+/* Emergency alert: never render direct-call controls in the chat */
+.chat-emergency-box .chat-emergency-actions,
+.chat-emergency-box a[href^="tel:"],
+.chat-emergency-box button {
+  display: none !important;
+}
