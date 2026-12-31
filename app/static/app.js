@@ -474,7 +474,7 @@
             el(
               "strong",
               null,
-              "Tanda bahaya terdeteksi — segera cari pertolongan medis (119 / 112 / IGD terdekat)."
+              "Tanda bahaya terdeteksi — segera cari pertolongan medis atau menuju IGD terdekat."
             )
           );
           var ul = document.createElement("ul");
@@ -483,19 +483,9 @@
           });
           eBox.appendChild(ul);
           if (msg.emergency.jiwa) {
-            var jiwaP = el("p", null, "Hubungi ");
-            jiwaP.appendChild(el("strong", null, "119 lalu tekan 8"));
-            jiwaP.appendChild(document.createTextNode(" (Healing119, Kementerian Kesehatan)."));
+            var jiwaP = el("p", null, "Segera cari pendampingan dari orang yang kamu percaya dan jangan hadapi situasi ini sendirian.");
             eBox.appendChild(jiwaP);
           }
-          var eActions = el("div", "chat-emergency-actions");
-          var a119 = el("a", "button button-small emergency-button", "Hubungi 119");
-          a119.href = "tel:119";
-          var a112 = el("a", "button button-small button-quiet", "Hubungi 112");
-          a112.href = "tel:112";
-          eActions.appendChild(a119);
-          eActions.appendChild(a112);
-          eBox.appendChild(eActions);
           bubble.appendChild(eBox);
         } else if (msg.kind === "result" && msg.result) {
           var rBox = el("div", "chat-result-box");
