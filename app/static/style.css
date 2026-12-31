@@ -2255,33 +2255,88 @@ textarea:focus {
   font-size: 12px !important;
 }
 
-/* ---------------- Toast Notification ---------------- */
+/* ---------------- Interactive Toast Notifications ---------------- */
 .cs-toast {
   position: fixed;
-  left: 50%;
-  bottom: 22px;
-  z-index: 60;
-  max-width: calc(100vw - 32px);
-  padding: 11px 18px;
-  border-radius: 12px;
-  background: var(--ink-strong);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 600;
-  box-shadow: 0 12px 30px rgba(16, 42, 51, 0.24);
+  right: 24px;
+  bottom: 24px;
+  z-index: 10000;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 12px;
+  width: min(390px, calc(100vw - 32px));
+  min-height: 78px;
+  padding: 14px 14px 17px;
+  overflow: hidden;
+  border: 1px solid #dce9e2;
+  border-radius: 17px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 18px 48px rgba(16, 42, 51, .17);
   opacity: 0;
   pointer-events: none;
-  transform: translate(-50%, 14px);
-  transition: opacity 200ms ease, transform 200ms ease;
+  transform: translateY(14px) scale(.98);
+  transition: opacity 220ms ease, transform 220ms ease;
 }
-
 .cs-toast.is-visible {
   opacity: 1;
-  transform: translate(-50%, 0);
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
 }
-
-.cs-toast.is-warn {
-  background: #8a5514;
+.cs-toast-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #e8f5ef;
+  color: #147c68;
+  font-size: 19px;
+  font-weight: 800;
+}
+.cs-toast-content { display: grid; gap: 2px; min-width: 0; }
+.cs-toast-title { color: var(--ink-strong); font-size: 12px; font-weight: 800; }
+.cs-toast-message { color: var(--muted); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.cs-toast-close {
+  align-self: start;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #71847c;
+  font-size: 21px;
+  line-height: 1;
+  cursor: pointer;
+}
+.cs-toast-close:hover { background: #f0f5f2; color: var(--ink); }
+.cs-toast-close:focus-visible { outline: 3px solid rgba(20,124,104,.24); outline-offset: 1px; }
+.cs-toast-progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: #147c68;
+  transform-origin: left center;
+  animation: csToastProgress 4200ms linear forwards;
+}
+.cs-toast.is-success .cs-toast-icon { background: #e5f5ec; color: #16834f; }
+.cs-toast.is-success .cs-toast-progress { background: #16834f; }
+.cs-toast.is-warn .cs-toast-icon { background: #fff2dc; color: #a56a12; }
+.cs-toast.is-warn .cs-toast-progress { background: #d99a32; }
+.cs-toast.is-error .cs-toast-icon { background: #fff0ed; color: #b33f3b; }
+.cs-toast.is-error .cs-toast-progress { background: #b33f3b; }
+@keyframes csToastProgress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (max-width: 600px) {
+  .cs-toast { right: 12px; bottom: 14px; width: calc(100vw - 24px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cs-toast { transition: none; }
+  .cs-toast-progress { animation: none !important; }
 }
 
 /* ---------------- Footer ---------------- */
