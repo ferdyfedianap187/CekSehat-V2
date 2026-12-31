@@ -68,3 +68,23 @@ def test_guest_cannot_read_history_or_profile(client):
     response = client.get("/akun/profil")
     assert response.status_code == 302
     assert "/akun/login" in response.headers["Location"]
+
+
+
+def test_login_session_stays_active_after_page_refresh(client):
+    email = "session-" + uuid4().hex + "@example.com"
+    client.post("/akun/daftar", data={
+        "csrf_token": csrf(client),
+        "display_name": "Sesi Tetap",
+        "email": email,
+        "password": "password-aman-123",
+    })
+
+    with client.session_transaction() as saved_session:
+        assert saved_session.permanent is True
+
+    # Simulate refreshing the page: the authenticated session must remain valid.
+    refreshed = client.get("/")
+    assert refreshed.status_code == 200
+    assert b"Sesi Tetap" in refreshed.data
+    assert client.get("/akun/profil").status_code == 200
