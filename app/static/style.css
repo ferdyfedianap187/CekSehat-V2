@@ -4331,3 +4331,64 @@ textarea:focus {
 @media (prefers-reduced-motion: reduce) {
   .summary-stats .stat-pill { transition: none; }
 }
+
+
+/* Informative and interactive screening result */
+.result-guide {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin: 0 0 24px;
+  padding: 15px 17px;
+  border: 1px solid var(--green-border);
+  border-radius: 14px;
+  background: #f0f8f4;
+  color: var(--muted);
+  font-size: 12px;
+}
+.result-guide p { margin: 0; }
+.result-guide strong { color: var(--ink); }
+.result-guide-icon {
+  display: grid; place-items: center; flex: 0 0 22px; height: 22px;
+  border-radius: 50%; background: #dcefe5; color: var(--green); font-weight: 800;
+}
+.result-detail-actions { display: grid; gap: 13px; justify-items: start; margin-top: 18px; }
+.result-disclosure, .reason-detail {
+  width: 100%; border: 1px solid var(--line); border-radius: 12px;
+  background: rgba(255,255,255,.72); overflow: hidden;
+}
+.result-disclosure summary, .reason-detail summary {
+  padding: 12px 15px; color: var(--green-dark); font-size: 12px;
+  font-weight: 700; cursor: pointer; list-style-position: inside;
+}
+.result-disclosure p { margin: 0; padding: 0 15px 14px; color: var(--muted); font-size: 12px; }
+.reason-overview {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-bottom: 17px;
+}
+.reason-overview div {
+  display: grid; gap: 3px; padding: 13px; border-radius: 12px; background: #f4f8f6;
+}
+.reason-overview strong { color: var(--green-dark); font-size: 22px; line-height: 1.2; }
+.reason-overview span { color: var(--muted); font-size: 10px; }
+.reason-detail { margin-top: 9px; }
+.reason-detail .detail-list { padding: 0 15px 13px; margin-top: 0; }
+.next-step-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 13px; }
+.next-step-grid article {
+  padding: 18px; border: 1px solid var(--line); border-radius: 15px; background: var(--white);
+}
+.next-step-grid article > span {
+  color: var(--green); font-size: 11px; font-weight: 800; letter-spacing: .08em;
+}
+.next-step-grid h3 { margin: 9px 0 5px; color: var(--ink); font-size: 14px; }
+.next-step-grid p { margin: 0; color: var(--muted); font-size: 12px; }
+.result-footer {
+  padding: 22px 20px; border-top: 1px solid var(--line); background: var(--white);
+  text-align: center;
+}
+.result-footer p { margin: 0; color: var(--muted); font-size: 11px; }
+@media (max-width: 760px) {
+  .next-step-grid { grid-template-columns: 1fr; }
+  .reason-overview { gap: 7px; }
+  .reason-overview div { padding: 10px; }
+  .reason-overview span { font-size: 9px; }
+}
