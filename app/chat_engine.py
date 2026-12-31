@@ -222,7 +222,7 @@ def _advance_chat(state):
         state["chat_messages"].append({
             "role": "bot",
             "kind": "question",
-            "kicker": f"PERTANYAAN LANJUTAN {nomor} DARI MAKS. {MAX_QUESTIONS}",
+            "kicker": "PERTANYAAN LANJUTAN",
             "text": _format_question_prompt(qid, nomor),
             "qid": qid,
             "nomor": nomor,
@@ -544,7 +544,7 @@ def handle_chat_turn(state, user_text, quick_answer=None):
             state["chat_messages"].append({
                 "role": "bot",
                 "kind": "question",
-                "kicker": f"PERTANYAAN LANJUTAN {len(state['asked']) + 1} DARI MAKS. {MAX_QUESTIONS}",
+                "kicker": "PERTANYAAN LANJUTAN",
                 "text": f"Sama-sama! Boleh bantu jawab pertanyaan ini dulu ya: {followup_questions[qid]}",
                 "qid": qid,
                 "nomor": len(state["asked"]) + 1,
@@ -640,7 +640,7 @@ def handle_chat_turn(state, user_text, quick_answer=None):
             state["chat_messages"].append({
                 "role": "bot",
                 "kind": "question",
-                "kicker": f"PERTANYAAN LANJUTAN {len(state['asked']) + 1} DARI MAKS. {MAX_QUESTIONS}",
+                "kicker": "PERTANYAAN LANJUTAN",
                 "text": (
                     "Maaf, CekSehat hanya memiliki pengetahuan tentang skrining kesehatan. "
                     f"Untuk melanjutkan skriningmu, apakah kamu mengalami hal ini: {followup_questions[qid]}"
@@ -655,7 +655,7 @@ def handle_chat_turn(state, user_text, quick_answer=None):
         state["chat_messages"].append({
             "role": "bot",
             "kind": "question",
-            "kicker": f"PERTANYAAN LANJUTAN {len(state['asked']) + 1} DARI MAKS. {MAX_QUESTIONS}",
+            "kicker": "PERTANYAAN LANJUTAN",
             "text": (
                 "Maaf, saya belum yakin dengan jawabanmu. Kamu bisa menjawab dengan "
                 "\"Ya\", \"Tidak\", atau \"Tidak yakin\" untuk pertanyaan ini: "
