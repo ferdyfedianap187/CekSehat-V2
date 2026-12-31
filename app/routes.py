@@ -1,8 +1,15 @@
+import os
 import secrets
+from io import BytesIO
+from pathlib import Path
+from uuid import uuid4
 
-from flask import Blueprint, abort, jsonify, redirect, render_template, request, session, url_for
+from PIL import Image, UnidentifiedImageError
+
+from flask import Blueprint, abort, current_app, jsonify, redirect, render_template, request, send_from_directory, session, url_for
 
 from . import MAX_COMPLAINT_CHARS, session_store
+from . import history_store
 from .chat_engine import handle_chat_turn, initial_chat_state
 from .diseases import BY_LABEL
 from .emergency import RED_FLAGS, SOURCES, check_evidence, check_text
@@ -45,6 +52,26 @@ def store(state):
     session["sid"] = session_store.save(state, session.get("sid"))
 
 
+def persist_history(state):
+    # Jangan membuat riwayat hanya karena halaman dibuka, login, atau logout.
+    # Simpan hanya percakapan yang benar-benar berisi pesan dari pengguna.
+    has_user_message = (
+        isinstance(state, dict)
+        and any(
+            isinstance(message, dict)
+            and message.get("role") == "user"
+            and str(message.get("text", message.get("content", ""))).strip()
+            for message in state.get("chat_messages", [])
+        )
+    )
+    if session.get("user_id") and has_user_message:
+        conversation_id = history_store.save_conversation(
+            session["user_id"], session.get("conversation_id"), state
+        )
+        if conversation_id:
+            session["conversation_id"] = conversation_id
+
+
 def emergency_page(flags):
     session_store.delete(session.pop("sid", ""))
     return render_template(
@@ -72,6 +99,8 @@ def home():
         chat_stage=chat_state["stage"],
         llm_configured=is_llm_configured(),
         llm_consent=bool(chat_state.get("llm_consent", False)),
+        user_email=history_store.email_for(session["user_id"]) if session.get("user_id") else None,
+        user_profile=history_store.get_user(session["user_id"]) if session.get("user_id") else None,
     )
 
 
@@ -113,7 +142,9 @@ def api_chat():
         return jsonify({"error": outcome["error"]}), 400
 
     if outcome.get("emergency"):
+        persist_history(state)
         session_store.delete(session.pop("sid", ""))
+        session.pop("conversation_id", None)
         return jsonify({
             "stage": "darurat",
             "emergency": True,
@@ -121,6 +152,7 @@ def api_chat():
         })
 
     store(state)
+    persist_history(state)
     return jsonify({
         "stage": state["stage"],
         "emergency": False,
@@ -130,13 +162,153 @@ def api_chat():
 
 @main.route("/api/chat/reset", methods=["POST"])
 def api_chat_reset():
+    persist_history(current())
     session_store.delete(session.pop("sid", ""))
+    session.pop("conversation_id", None)
     fresh = initial_chat_state()
     store(fresh)
     return jsonify({
         "stage": fresh["stage"],
         "messages": fresh["chat_messages"],
     })
+
+
+@main.route("/akun/daftar", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        try:
+            user_id = history_store.create_user(request.form.get("email", ""), request.form.get("password", ""), request.form.get("display_name", ""))
+        except ValueError as exc:
+            return render_template("auth.html", mode="register", error=str(exc)), 400
+        session.clear()
+        session.permanent = True
+        session["user_id"] = user_id
+        session["csrf"] = secrets.token_urlsafe(24)
+        store(initial_chat_state())
+        return redirect(url_for("main.home"))
+    return render_template("auth.html", mode="register", error=None)
+
+
+@main.route("/akun/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        user_id = history_store.authenticate(request.form.get("email", ""), request.form.get("password", ""))
+        if not user_id:
+            return render_template("auth.html", mode="login", error="Email atau password salah."), 400
+        guest_state = current()
+        session.clear()
+        session.permanent = True
+        session["user_id"] = user_id
+        session["csrf"] = secrets.token_urlsafe(24)
+        if guest_state and any(m.get("role") == "user" for m in guest_state.get("chat_messages", [])):
+            session["conversation_id"] = history_store.save_conversation(user_id, None, guest_state)
+            store(guest_state)
+        else:
+            store(initial_chat_state())
+        return redirect(url_for("main.home"))
+    return render_template("auth.html", mode="login", error=None)
+
+
+
+@main.route("/tentang")
+def about():
+    user_id = session.get("user_id")
+    return render_template("about.html", user_profile=history_store.get_user(user_id) if user_id else None)
+
+
+@main.route("/akun/profil", methods=["GET", "POST"])
+def account_profile():
+    if not session.get("user_id"):
+        return redirect(url_for("main.login"))
+    user = history_store.get_user(session["user_id"])
+    error = None
+    if request.method == "POST":
+        avatar_filename = None
+        upload = request.files.get("avatar")
+        if upload and upload.filename:
+            try:
+                raw = upload.read(2 * 1024 * 1024 + 1)
+                if len(raw) > 2 * 1024 * 1024:
+                    raise ValueError("Ukuran foto maksimal 2 MB.")
+                image = Image.open(BytesIO(raw))
+                if image.width * image.height > 16_000_000:
+                    raise ValueError("Resolusi foto terlalu besar. Gunakan foto yang lebih kecil.")
+                image.verify()
+                image = Image.open(BytesIO(raw)).convert("RGB")
+                image.thumbnail((512, 512))
+                avatar_filename = uuid4().hex + ".jpg"
+                folder = Path(current_app.instance_path) / "avatars"
+                folder.mkdir(parents=True, exist_ok=True)
+                image.save(folder / avatar_filename, format="JPEG", quality=88, optimize=True)
+            except (UnidentifiedImageError, OSError):
+                error = "File harus berupa gambar JPG, PNG, atau WebP yang valid."
+            except ValueError as exc:
+                error = str(exc)
+        if not error:
+            try:
+                history_store.update_profile(
+                    session["user_id"], request.form.get("email", ""),
+                    request.form.get("display_name", ""), request.form.get("bio", ""),
+                    avatar_filename,
+                )
+                return redirect(url_for("main.home"))
+            except ValueError as exc:
+                error = str(exc)
+        user = history_store.get_user(session["user_id"])
+    return render_template("profile.html", user=user, error=error)
+
+
+@main.route("/akun/avatar/<filename>")
+def profile_avatar(filename):
+    if not session.get("user_id"):
+        abort(404)
+    if not filename.endswith(".jpg") or "/" in filename or chr(92) in filename:
+        abort(404)
+    return send_from_directory(Path(current_app.instance_path) / "avatars", filename)
+
+
+@main.route("/akun/logout", methods=["POST"])
+def logout():
+    persist_history(current())
+    session_store.delete(session.pop("sid", ""))
+    session.clear()
+    return redirect(url_for("main.home"))
+
+
+@main.route("/api/history", methods=["GET"])
+def api_history():
+    if not session.get("user_id"):
+        return jsonify({"error": "Login untuk melihat riwayat.", "items": []}), 401
+    return jsonify({"items": history_store.list_conversations(session["user_id"])})
+
+
+@main.route("/api/history/<conversation_id>", methods=["POST"])
+def api_history_open(conversation_id):
+    if not session.get("user_id"):
+        return jsonify({"error": "Login untuk membuka riwayat."}), 401
+    state = history_store.get_conversation(session["user_id"], conversation_id)
+    if not state:
+        return jsonify({"error": "Riwayat tidak ditemukan."}), 404
+    session_store.delete(session.pop("sid", ""))
+    session["conversation_id"] = conversation_id
+    store(state)
+    return jsonify({"stage": state.get("stage", "awal"), "messages": state.get("chat_messages", [])})
+
+
+@main.route("/api/history/<conversation_id>/delete", methods=["POST"])
+def api_history_delete(conversation_id):
+    if not session.get("user_id"):
+        return jsonify({"error": "Login untuk menghapus riwayat."}), 401
+    deleted = history_store.delete_conversation(session["user_id"], conversation_id)
+    active_reset = False
+    if deleted and session.get("conversation_id") == conversation_id:
+        session.pop("conversation_id", None)
+        session_store.delete(session.pop("sid", ""))
+        fresh = initial_chat_state()
+        store(fresh)
+        active_reset = True
+    return jsonify({"deleted": deleted, "active_reset": active_reset,
+                    "messages": fresh["chat_messages"] if active_reset else []}), (200 if deleted else 404)
 
 
 @main.route("/skrining", methods=["GET"])

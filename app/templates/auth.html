@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ "Buat akun" if mode == "register" else "Login" }} · CekSehat{% endblock %}
+{% block content %}
+<section class="auth-page">
+  <div class="auth-card auth-card-clean">
+    <div class="auth-card-brand">
+      <span class="auth-brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><path d="M16 5v22M5 16h22"/></svg>
+      </span>
+      <span>Cek<span>Sehat</span></span>
+    </div>
+
+    <div class="auth-heading">
+      <p class="auth-eyebrow">{{ "MULAI BERSAMA CEKSEHAT" if mode == "register" else "SELAMAT DATANG KEMBALI" }}</p>
+      <h1>{{ "Buat akun kamu" if mode == "register" else "Masuk ke akun kamu" }}</h1>
+      <p>{{ "Simpan riwayat skrining dan akses kembali kapan saja dari perangkat lain." if mode == "register" else "Masuk untuk melihat dan melanjutkan riwayat skrining yang tersimpan." }}</p>
+    </div>
+
+    {% if error %}
+    <div class="auth-error auth-error-clean" role="alert">
+      <span aria-hidden="true">!</span><span>{{ error }}</span>
+    </div>
+    {% endif %}
+
+    <form method="post" class="auth-form-clean">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if mode == "register" %}
+      <div class="auth-field">
+        <label for="display_name">Nama lengkap</label>
+        <input id="display_name" name="display_name" type="text" autocomplete="name" maxlength="80" placeholder="Masukkan nama lengkap" required>
+      </div>
+      {% endif %}
+      <div class="auth-field">
+        <label for="email">Alamat email</label>
+        <input id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="nama@email.com" required>
+      </div>
+      <div class="auth-field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}" placeholder="{{ 'Buat password minimal 8 karakter' if mode == 'register' else 'Masukkan password' }}" required minlength="{{ 8 if mode == 'register' else 1 }}">
+        {% if mode == "register" %}<small>Gunakan minimal 8 karakter.</small>{% endif %}
+      </div>
+      <button class="auth-submit-button" type="submit">{{ "Buat akun" if mode == "register" else "Masuk" }}</button>
+    </form>
+
+    {% if mode == "register" %}
+    <p class="auth-switch-clean">Sudah punya akun? <a href="{{ url_for('main.login') }}">Masuk</a></p>
+    {% else %}
+    <p class="auth-switch-clean">Belum punya akun? <a href="{{ url_for('main.register') }}">Daftar sekarang</a></p>
+    {% endif %}
+    <a class="auth-back-clean" href="{{ url_for('main.home') }}">← Kembali ke CekSehat</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block site_footer %}
+<footer class="site-footer profile-site-footer">
+  <div class="footer-inner profile-footer-inner">
+    <p class="footer-copy">© CekSehat · Skrining awal untuk membantu, bukan menggantikan tenaga kesehatan.</p>
+  </div>
+</footer>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Pengaturan Profil · CekSehat{% endblock %}
+{% block content %}
+<section class="profile-page">
+  <div class="profile-page-heading">
+    <a class="profile-back-link" href="{{ url_for('main.home') }}">
+      <span aria-hidden="true">←</span> Kembali ke CekSehat
+    </a>
+    <div>
+      <p class="profile-eyebrow">PENGATURAN AKUN</p>
+      <h1>Profil kamu</h1>
+      <p class="profile-page-subtitle">Kelola informasi pribadi dan foto profil yang tampil di akun CekSehat.</p>
+    </div>
+  </div>
+
+  {% if error %}
+  <div class="profile-alert" role="alert">
+    <span aria-hidden="true">!</span>
+    <div>{{ error }}</div>
+  </div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" class="profile-settings-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <section class="profile-settings-card profile-photo-card">
+      <div class="profile-section-heading">
+        <div>
+          <h2>Foto profil</h2>
+          <p>Gunakan foto yang mudah dikenali.</p>
+        </div>
+      </div>
+      <div class="profile-photo-content">
+        <div class="profile-avatar-wrap">
+          {% if user.avatar_filename %}
+          <img id="avatarPreview" class="profile-avatar-large" src="{{ url_for('main.profile_avatar', filename=user.avatar_filename) }}" alt="Foto profil saat ini">
+          {% else %}
+          <div id="avatarFallback" class="profile-avatar-large profile-avatar-fallback">{{ (user.display_name or user.email)[0]|upper }}</div>
+          <img id="avatarPreview" class="profile-avatar-large" alt="Pratinjau foto profil" hidden>
+          {% endif %}
+        </div>
+        <div class="profile-photo-actions">
+          <strong>{{ user.display_name or user.email.split('@')[0] }}</strong>
+          <span class="profile-photo-help">JPG, PNG, atau WebP · Maksimal 2 MB</span>
+          <label class="profile-upload-button" for="avatar">
+            <span aria-hidden="true">↑</span> Pilih foto
+          </label>
+          <input class="profile-file-input" id="avatar" name="avatar" type="file" accept="image/png,image/jpeg,image/webp">
+          <span class="profile-file-note" id="avatarFileName">Belum ada foto baru dipilih</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="profile-settings-card">
+      <div class="profile-section-heading">
+        <div>
+          <h2>Informasi pribadi</h2>
+          <p>Informasi ini digunakan untuk mengenali akun kamu.</p>
+        </div>
+      </div>
+      <div class="profile-fields-grid">
+        <div class="profile-field profile-field-full">
+          <label for="display_name">Nama lengkap</label>
+          <input id="display_name" name="display_name" type="text" value="{{ user.display_name }}" maxlength="80" autocomplete="name" placeholder="Masukkan nama kamu" required>
+          <small>Nama ini akan ditampilkan pada bagian bawah sidebar.</small>
+        </div>
+        <div class="profile-field profile-field-full">
+          <label for="email">Alamat email</label>
+          <input id="email" name="email" type="email" value="{{ user.email }}" maxlength="254" autocomplete="email" placeholder="nama@email.com" required>
+          <small>Gunakan email aktif yang dapat kamu akses.</small>
+        </div>
+        <div class="profile-field profile-field-full">
+          <label for="bio">Tentang saya <span>Opsional</span></label>
+          <textarea id="bio" name="bio" rows="4" maxlength="240" placeholder="Tuliskan deskripsi singkat tentang diri kamu...">{{ user.bio }}</textarea>
+          <div class="profile-field-footer"><small>Maksimal 240 karakter.</small></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="profile-form-actions">
+      <a class="profile-cancel-button" href="{{ url_for('main.home') }}">Batal</a>
+      <button class="profile-save-button" type="submit">
+        <span aria-hidden="true">✓</span> Simpan perubahan
+      </button>
+    </div>
+  </form>
+</section>
+{% endblock %}
+
+{% block site_footer %}
+<footer class="site-footer profile-site-footer">
+  <div class="footer-inner profile-footer-inner">
+    <p class="footer-copy">© CekSehat · Skrining awal untuk membantu, bukan menggantikan tenaga kesehatan.</p>
+  </div>
+</footer>
+{% endblock %}

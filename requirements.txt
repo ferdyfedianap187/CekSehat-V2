@@ -6,3 +6,5 @@ numpy==2.4.6
 pandas==3.0.6
 scipy==1.17.1
 joblib==1.6.0
+
+Pillow>=10.0.0,<13.0.0

@@ -6,25 +6,134 @@
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* ---------------- Startup Screen ---------------- */
+  function initStartupScreen() {
+    var screen = document.getElementById("startupScreen");
+    var indicator = document.getElementById("startupIndicator");
+    var status = document.getElementById("startupStatus");
+    if (!screen || !indicator || !status) return;
+
+    var storageKey = "ceksehat-startup-seen";
+    try {
+      if (window.sessionStorage.getItem(storageKey) === "1") {
+        screen.classList.add("is-hidden");
+        return;
+      }
+    } catch (error) {
+      // Continue with the splash screen when storage is unavailable.
+    }
+
+    screen.classList.add("is-active");
+    var finished = false;
+
+    function showReady() {
+      if (finished) return;
+      finished = true;
+      indicator.classList.add("is-success");
+      status.textContent = "Berhasil! CekSehat siap digunakan.";
+      screen.classList.add("is-complete");
+
+      window.setTimeout(function () {
+        screen.classList.add("is-hidden");
+        try {
+          window.sessionStorage.setItem(storageKey, "1");
+        } catch (error) {
+          // The screen can still be dismissed without persistent session storage.
+        }
+      }, prefersReducedMotion ? 250 : 850);
+    }
+
+    // Wait for the page assets to finish loading before showing success.
+    if (document.readyState === "complete") {
+      window.setTimeout(showReady, 650);
+    } else {
+      window.addEventListener("load", function () {
+        window.setTimeout(showReady, 650);
+      }, { once: true });
+    }
+  }
+
   /* ---------------- Toast Notification ---------------- */
   var toastTimer = null;
   function showToast(message, type) {
     if (!message) return;
+    var kind = ["success", "warn", "error"].indexOf(type) >= 0 ? type : "info";
+    var labels = {
+      success: { icon: "✓", title: "Berhasil" },
+      warn: { icon: "!", title: "Perhatian" },
+      error: { icon: "×", title: "Terjadi kesalahan" },
+      info: { icon: "i", title: "Informasi" }
+    };
     var el = document.getElementById("csToast");
     if (!el) {
       el = document.createElement("div");
       el.id = "csToast";
       el.className = "cs-toast";
-      el.setAttribute("role", "status");
-      el.setAttribute("aria-live", "polite");
+      el.innerHTML =
+        '<span class="cs-toast-icon" aria-hidden="true"></span>' +
+        '<span class="cs-toast-content"><strong class="cs-toast-title"></strong><span class="cs-toast-message"></span></span>' +
+        '<button type="button" class="cs-toast-close" aria-label="Tutup notifikasi">×</button>' +
+        '<span class="cs-toast-progress" aria-hidden="true"></span>';
       document.body.appendChild(el);
+      el.querySelector(".cs-toast-close").addEventListener("click", function () {
+        dismissToast(el);
+      });
+      el.addEventListener("mouseenter", pauseToast);
+      el.addEventListener("mouseleave", resumeToast);
+      el.addEventListener("focusin", pauseToast);
+      el.addEventListener("focusout", resumeToast);
     }
-    el.textContent = message;
-    el.className = "cs-toast is-visible" + (type ? " is-" + type : "");
     if (toastTimer) window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(function () {
-      el.classList.remove("is-visible");
-    }, 3200);
+    el.className = "cs-toast is-visible is-" + kind;
+    el.querySelector(".cs-toast-icon").textContent = labels[kind].icon;
+    el.querySelector(".cs-toast-title").textContent = labels[kind].title;
+    el.querySelector(".cs-toast-message").textContent = String(message);
+    el.setAttribute("role", kind === "warn" || kind === "error" ? "alert" : "status");
+    el.setAttribute("aria-live", kind === "warn" || kind === "error" ? "assertive" : "polite");
+    var progress = el.querySelector(".cs-toast-progress");
+    progress.style.animation = "none";
+    void progress.offsetWidth;
+    progress.style.animation = prefersReducedMotion ? "none" : "csToastProgress 4200ms linear forwards";
+    el.dataset.remaining = "4200";
+    el.dataset.started = String(Date.now());
+    el.dataset.paused = "false";
+    toastTimer = window.setTimeout(function () { dismissToast(el); }, 4200);
+  }
+
+  function dismissToast(el) {
+    if (!el) return;
+    if (toastTimer) window.clearTimeout(toastTimer);
+    toastTimer = null;
+    el.classList.remove("is-visible");
+  }
+
+  function pauseToast() {
+    var el = document.getElementById("csToast");
+    if (!el || !el.classList.contains("is-visible") || el.dataset.paused === "true") return;
+    var elapsed = Date.now() - Number(el.dataset.started || Date.now());
+    var remaining = Math.max(0, Number(el.dataset.remaining || 4200) - elapsed);
+    el.dataset.remaining = String(remaining);
+    el.dataset.paused = "true";
+    if (toastTimer) window.clearTimeout(toastTimer);
+    toastTimer = null;
+    var progress = el.querySelector(".cs-toast-progress");
+    if (progress) progress.style.animationPlayState = "paused";
+  }
+
+  function resumeToast() {
+    var el = document.getElementById("csToast");
+    if (!el || !el.classList.contains("is-visible") || el.dataset.paused !== "true") return;
+    var remaining = Number(el.dataset.remaining || 0);
+    el.dataset.started = String(Date.now());
+    el.dataset.paused = "false";
+    var progress = el.querySelector(".cs-toast-progress");
+    if (progress) {
+      progress.style.animation = "none";
+      void progress.offsetWidth;
+      progress.style.animation = prefersReducedMotion ? "none" : "csToastProgress " + remaining + "ms linear forwards";
+      progress.style.animationPlayState = "running";
+    }
+    toastTimer = window.setTimeout(function () { dismissToast(el); }, remaining);
   }
 
   /* ---------------- Mobile Navigation ---------------- */
@@ -299,6 +408,70 @@
     var llmConsentCheck = document.getElementById("llmConsentCheck");
     var busy = false;
 
+    var historyList = document.getElementById("historyList");
+
+    function loadHistory() {
+      if (!historyList) return;
+      fetch("/api/history").then(function (res) {
+        if (res.status === 401) return { items: [] };
+        return res.json();
+      }).then(function (data) {
+        historyList.innerHTML = "";
+        var items = data.items || [];
+        if (!items.length) {
+          historyList.appendChild(el("p", "history-empty", "Belum ada riwayat skrining tersimpan."));
+          return;
+        }
+        items.forEach(function (item) {
+          var row = el("div", "history-item");
+          var open = el("button", "history-open", item.title || "Skrining");
+          open.type = "button";
+          open.setAttribute("data-history-open", item.id);
+          var remove = el("button", "history-delete", "×");
+          remove.type = "button";
+          remove.setAttribute("aria-label", "Hapus riwayat");
+          remove.setAttribute("data-history-delete", item.id);
+          row.appendChild(open);
+          row.appendChild(remove);
+          historyList.appendChild(row);
+        });
+      }).catch(function () {
+        historyList.innerHTML = "";
+        historyList.appendChild(el("p", "history-empty", "Riwayat belum dapat dimuat."));
+      });
+    }
+
+    function openHistory(id) {
+      if (busy) return;
+      setBusy(true);
+      fetch("/api/history/" + encodeURIComponent(id), {
+        method: "POST", headers: { "X-CSRF-Token": csrf }
+      }).then(function (res) {
+        return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+      }).then(function (resp) {
+        if (!resp.ok) { showToast(resp.data.error || "Riwayat tidak dapat dibuka.", "warn"); return; }
+        renderMessages(resp.data.messages || [], resp.data.stage || "awal");
+        closeMobileSidebar();
+        showToast("Riwayat skrining dibuka.");
+      }).catch(function () {
+        showToast("Gagal membuka riwayat.", "warn");
+      }).finally(function () { setBusy(false); });
+    }
+
+    function deleteHistory(id) {
+      if (!window.confirm("Hapus riwayat skrining ini?")) return;
+      fetch("/api/history/" + encodeURIComponent(id) + "/delete", {
+        method: "POST", headers: { "X-CSRF-Token": csrf }
+      }).then(function (res) {
+        return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+      }).then(function (resp) {
+        if (!resp.ok) { showToast(resp.data.error || "Riwayat gagal dihapus.", "warn"); return; }
+        loadHistory();
+        if (resp.data.active_reset) renderMessages(resp.data.messages || [], "awal");
+        showToast("Riwayat skrining dihapus.");
+      }).catch(function () { showToast("Gagal menghapus riwayat.", "warn"); });
+    }
+
     function scrollToBottom() {
       if (scrollWrap) {
         scrollWrap.scrollTop = scrollWrap.scrollHeight;
@@ -410,7 +583,7 @@
             el(
               "strong",
               null,
-              "Tanda bahaya terdeteksi — segera cari pertolongan medis (119 / 112 / IGD terdekat)."
+              "Perhatian: ada tanda bahaya. Hentikan skrining dan cari bantuan medis segera."
             )
           );
           var ul = document.createElement("ul");
@@ -419,19 +592,9 @@
           });
           eBox.appendChild(ul);
           if (msg.emergency.jiwa) {
-            var jiwaP = el("p", null, "Hubungi ");
-            jiwaP.appendChild(el("strong", null, "119 lalu tekan 8"));
-            jiwaP.appendChild(document.createTextNode(" (Healing119, Kementerian Kesehatan)."));
+            var jiwaP = el("p", null, "Jangan hadapi ini sendirian. Minta orang yang kamu percaya menemanimu sekarang dan jauhkan benda atau obat yang bisa digunakan untuk menyakiti diri. Jika kamu merasa tidak aman, minta pendamping membawamu ke IGD terdekat.");
             eBox.appendChild(jiwaP);
           }
-          var eActions = el("div", "chat-emergency-actions");
-          var a119 = el("a", "button button-small emergency-button", "Hubungi 119");
-          a119.href = "tel:119";
-          var a112 = el("a", "button button-small button-quiet", "Hubungi 112");
-          a112.href = "tel:112";
-          eActions.appendChild(a119);
-          eActions.appendChild(a112);
-          eBox.appendChild(eActions);
           bubble.appendChild(eBox);
         } else if (msg.kind === "result" && msg.result) {
           var rBox = el("div", "chat-result-box");
@@ -495,6 +658,31 @@
       scrollToBottom();
     }
 
+    // Animate only the newest plain-text bot reply after the server has
+    // completed screening. This is presentation-only; it never delays the API.
+    function animateLatestBotMessage() {
+      if (prefersReducedMotion || !messagesEl) return;
+      var rows = messagesEl.querySelectorAll(".chat-row.is-bot:not(.is-typing)");
+      if (!rows.length) return;
+      var lastRow = rows[rows.length - 1];
+      var textEl = lastRow.querySelector(".chat-text");
+      if (!textEl) return;
+      var fullText = textEl.textContent || "";
+      if (fullText.length < 2 || fullText.length > 700) return;
+      textEl.textContent = "";
+      var index = 0;
+      var step = function () {
+        index = Math.min(index + 3, fullText.length);
+        textEl.textContent = fullText.slice(0, index);
+        if (index < fullText.length) {
+          window.setTimeout(step, 12);
+        } else {
+          scrollToBottom();
+        }
+      };
+      step();
+    }
+
     function appendTyping(userPreview) {
       if (!messagesEl) return;
       if (userPreview) {
@@ -507,6 +695,8 @@
       avatar.setAttribute("aria-hidden", "true");
       var bubble = el("div", "chat-msg-bot");
       var dots = el("div", "chat-typing");
+      dots.setAttribute("role", "status");
+      dots.setAttribute("aria-label", "CekSehat sedang mengetik");
       dots.appendChild(document.createElement("span"));
       dots.appendChild(document.createElement("span"));
       dots.appendChild(document.createElement("span"));
@@ -522,6 +712,12 @@
       if (sendBtn) {
         sendBtn.disabled = state;
         sendBtn.textContent = state ? "..." : "Kirim";
+      }
+      if (messagesEl) {
+        messagesEl.querySelectorAll(".quick-reply[data-answer]").forEach(function (button) {
+          button.disabled = state;
+          button.setAttribute("aria-disabled", state ? "true" : "false");
+        });
       }
     }
 
@@ -573,6 +769,8 @@
             return;
           }
           renderMessages(resp.data.messages || [], resp.data.stage);
+          animateLatestBotMessage();
+          loadHistory();
         })
         .catch(function () {
           showToast("Koneksi terganggu. Silakan coba lagi.", "warn");
@@ -601,6 +799,7 @@
         })
         .then(function (data) {
           renderMessages(data.messages || [], data.stage || "awal");
+          loadHistory();
           if (input) {
             input.value = "";
             autoResize();
@@ -632,6 +831,16 @@
         }
       });
       autoResize();
+    }
+
+    if (historyList) {
+      historyList.addEventListener("click", function (e) {
+        var openBtn = e.target.closest("[data-history-open]");
+        if (openBtn) { openHistory(openBtn.getAttribute("data-history-open")); return; }
+        var deleteBtn = e.target.closest("[data-history-delete]");
+        if (deleteBtn) deleteHistory(deleteBtn.getAttribute("data-history-delete"));
+      });
+      loadHistory();
     }
 
     if (messagesEl) {
@@ -690,7 +899,125 @@
     scrollToBottom();
   }
 
+  function initAboutSidebar() {
+    var layout = document.getElementById("aboutLayout");
+    if (!layout) return;
+    var toggle = document.getElementById("sidebarToggle");
+    var close = document.getElementById("sidebarClose");
+    var backdrop = document.getElementById("sidebarBackdrop");
+    var mobile = window.matchMedia("(max-width: 760px)");
+
+    function setOpen(open) {
+      layout.classList.toggle("is-sidebar-collapsed", !open && !mobile.matches);
+      layout.classList.toggle("is-sidebar-open", open && mobile.matches);
+      if (toggle) {
+        toggle.setAttribute("aria-expanded", open ? "true" : "false");
+        toggle.setAttribute("aria-label", open ? "Tutup sidebar" : "Buka sidebar");
+      }
+    }
+
+    setOpen(!mobile.matches);
+    if (toggle) toggle.addEventListener("click", function () {
+      var isOpen = mobile.matches
+        ? layout.classList.contains("is-sidebar-open")
+        : !layout.classList.contains("is-sidebar-collapsed");
+      setOpen(!isOpen);
+    });
+    if (close) close.addEventListener("click", function () { setOpen(false); });
+    if (backdrop) backdrop.addEventListener("click", function () { setOpen(false); });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && mobile.matches && layout.classList.contains("is-sidebar-open")) {
+        setOpen(false);
+        if (toggle) toggle.focus();
+      }
+    });
+    mobile.addEventListener("change", function (event) { setOpen(!event.matches); });
+  }
+
+  function initSidebarProfileMenu() {
+    var menus = document.querySelectorAll(".sidebar-profile-menu");
+    if (!menus.length) return;
+    document.addEventListener("click", function (event) {
+      menus.forEach(function (menu) {
+        if (!menu.contains(event.target)) menu.removeAttribute("open");
+      });
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        menus.forEach(function (menu) { menu.removeAttribute("open"); });
+      }
+    });
+  }
+
+  function initProfilePhoto() {
+    var input = document.getElementById("avatar");
+    var preview = document.getElementById("avatarPreview");
+    var fallback = document.getElementById("avatarFallback");
+    var fileName = document.getElementById("avatarFileName");
+    if (!input || !preview) return;
+    input.addEventListener("change", function () {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        input.value = "";
+        window.alert("Ukuran foto maksimal 2 MB.");
+        return;
+      }
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+        input.value = "";
+        window.alert("Pilih foto berformat JPG, PNG, atau WebP.");
+        return;
+      }
+      preview.src = URL.createObjectURL(file);
+      preview.hidden = false;
+      if (fallback) fallback.hidden = true;
+      if (fileName) fileName.textContent = file.name;
+    });
+  }
+
+  /* ---------------- Interactive Screening Result ---------------- */
+  function initResultInteractions() {
+    var result = document.querySelector(".result-shell");
+    if (!result) return;
+
+    result.querySelectorAll("[data-result-target]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var target = document.getElementById(button.getAttribute("data-result-target"));
+        if (!target) return;
+        target.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "center" });
+        target.classList.remove("is-highlighted");
+        void target.offsetWidth;
+        target.classList.add("is-highlighted");
+        window.setTimeout(function () { target.classList.remove("is-highlighted"); }, 1300);
+      });
+    });
+
+    result.querySelectorAll(".alternative-card").forEach(function (card, index) {
+      var summary = card.querySelector("p");
+      if (!summary) return;
+      var toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "alternative-toggle";
+      toggle.textContent = "Lihat ringkasan";
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.setAttribute("aria-controls", "alternativeSummary" + index);
+      summary.id = "alternativeSummary" + index;
+      summary.hidden = true;
+      card.appendChild(toggle);
+      toggle.addEventListener("click", function () {
+        var expanded = toggle.getAttribute("aria-expanded") === "true";
+        toggle.setAttribute("aria-expanded", expanded ? "false" : "true");
+        summary.hidden = expanded;
+        toggle.textContent = expanded ? "Lihat ringkasan" : "Tutup ringkasan";
+      });
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
+    initStartupScreen();
+    initProfilePhoto();
+    initSidebarProfileMenu();
+    initAboutSidebar();
     initMobileNav();
     initChatApp();
     initComposer();
@@ -699,6 +1026,7 @@
     initFollowupQuestion();
     initFormLoading();
     initPrintButton();
+    initResultInteractions();
     initScrollReveal();
   });
 })();

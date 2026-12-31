@@ -13,3 +13,7 @@ venv/
 # Cache pengujian dan eksperimen
 .pytest_cache/
 models/eksperimen_*
+
+# Database akun dan riwayat lokal (data pribadi)
+instance/
+*.sqlite3
