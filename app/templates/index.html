@@ -158,12 +158,14 @@
                         </div>
                         {% elif msg.kind == "emergency" and msg.emergency %}
                         <div class="chat-emergency-box" role="alert">
-                            <strong>Tanda bahaya terdeteksi — segera cari pertolongan medis atau menuju IGD terdekat.</strong>
+                            <strong>Perhatian: ada tanda bahaya. Hentikan skrining dan cari bantuan medis segera.</strong>
                             <ul>
                                 {% for t in msg.emergency.tanda %}<li>{{ t }}</li>{% endfor %}
                             </ul>
                             {% if msg.emergency.jiwa %}
-                            <p>Segera cari pendampingan dari orang yang kamu percaya dan jangan hadapi situasi ini sendirian.</p>
+                            <p>Jangan hadapi ini sendirian. Segera hubungi orang yang kamu percaya, minta mereka menemanimu, dan jauhkan benda atau obat yang bisa digunakan untuk menyakiti diri. Jika kamu merasa tidak aman saat ini, minta pendamping membawamu ke IGD terdekat.</p>
+                            {% else %}
+                            <p>Segera hentikan aktivitas, minta orang di sekitarmu menemani, dan pergi ke IGD terdekat. Jangan mengemudi sendiri. Jangan menunda pertolongan untuk melanjutkan skrining ini.</p>
                             {% endif %}
                         </div>
                         {% elif msg.kind == "result" and msg.result %}
