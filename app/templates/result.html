@@ -21,19 +21,17 @@
     </div>
 
     <div class="summary-stats" aria-label="Ringkasan jumlah gejala">
-        <div class="stat-pill stat-yes">
-            <strong>{{ hasil.ya|length }}</strong>
-            <span>Dialami</span>
-        </div>
-        <div class="stat-pill stat-no">
-            <strong>{{ hasil.tidak|length }}</strong>
-            <span>Disangkal</span>
-        </div>
-        <div class="stat-pill stat-unsure">
-            <strong>{{ hasil.ragu|length }}</strong>
-            <span>Belum yakin</span>
-        </div>
+        <button type="button" class="stat-pill stat-yes" data-result-target="symptomPositive" aria-label="Lihat gejala yang dialami">
+            <strong>{{ hasil.ya|length }}</strong><span>Dialami</span>
+        </button>
+        <button type="button" class="stat-pill stat-no" data-result-target="symptomNegative" aria-label="Lihat gejala yang disangkal">
+            <strong>{{ hasil.tidak|length }}</strong><span>Disangkal</span>
+        </button>
+        <button type="button" class="stat-pill stat-unsure" data-result-target="symptomUncertain" aria-label="Lihat gejala yang belum diyakini">
+            <strong>{{ hasil.ragu|length }}</strong><span>Belum yakin</span>
+        </button>
     </div>
+    <p class="result-interaction-hint">Pilih salah satu ringkasan untuk melihat rincian gejalanya.</p>
 
     {% if hasil.ok %}
     <section class="primary-result">
@@ -110,15 +108,15 @@
             <h2>Rincian gejala yang dicatat</h2>
         </div>
         <div class="symptom-result-grid">
-            <article class="symptom-result positive">
+            <article class="symptom-result positive" id="symptomPositive">
                 <h3><span aria-hidden="true">✓</span> Gejala positif</h3>
                 {{ items(hasil.ya) }}
             </article>
-            <article class="symptom-result negative">
+            <article class="symptom-result negative" id="symptomNegative">
                 <h3><span aria-hidden="true">−</span> Gejala disangkal</h3>
                 {{ items(hasil.tidak) }}
             </article>
-            <article class="symptom-result uncertain">
+            <article class="symptom-result uncertain" id="symptomUncertain">
                 <h3><span aria-hidden="true">?</span> Tidak yakin</h3>
                 {{ items(hasil.ragu) }}
             </article>
