@@ -158,18 +158,13 @@
                         </div>
                         {% elif msg.kind == "emergency" and msg.emergency %}
                         <div class="chat-emergency-box" role="alert">
-                            <strong>Tanda bahaya terdeteksi — segera cari pertolongan medis (119 / 112 / IGD
-                                terdekat).</strong>
+                            <strong>Tanda bahaya terdeteksi — segera cari pertolongan medis atau menuju IGD terdekat.</strong>
                             <ul>
                                 {% for t in msg.emergency.tanda %}<li>{{ t }}</li>{% endfor %}
                             </ul>
                             {% if msg.emergency.jiwa %}
-                            <p>Hubungi <strong>119 lalu tekan 8</strong> (Healing119, Kementerian Kesehatan).</p>
+                            <p>Segera cari pendampingan dari orang yang kamu percaya dan jangan hadapi situasi ini sendirian.</p>
                             {% endif %}
-                            <div class="chat-emergency-actions">
-                                <a class="button button-small emergency-button" href="tel:119">Hubungi 119</a>
-                                <a class="button button-small button-quiet" href="tel:112">Hubungi 112</a>
-                            </div>
                         </div>
                         {% elif msg.kind == "result" and msg.result %}
                         <div class="chat-result-box">
