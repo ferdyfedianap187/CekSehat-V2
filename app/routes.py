@@ -181,6 +181,7 @@ def register():
         except ValueError as exc:
             return render_template("auth.html", mode="register", error=str(exc)), 400
         session.clear()
+        session.permanent = True
         session["user_id"] = user_id
         session["csrf"] = secrets.token_urlsafe(24)
         store(initial_chat_state())
@@ -196,6 +197,7 @@ def login():
             return render_template("auth.html", mode="login", error="Email atau password salah."), 400
         guest_state = current()
         session.clear()
+        session.permanent = True
         session["user_id"] = user_id
         session["csrf"] = secrets.token_urlsafe(24)
         if guest_state and any(m.get("role") == "user" for m in guest_state.get("chat_messages", [])):
