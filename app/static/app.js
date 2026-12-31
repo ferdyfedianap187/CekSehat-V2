@@ -6,6 +6,53 @@
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* ---------------- Startup Screen ---------------- */
+  function initStartupScreen() {
+    var screen = document.getElementById("startupScreen");
+    var indicator = document.getElementById("startupIndicator");
+    var status = document.getElementById("startupStatus");
+    if (!screen || !indicator || !status) return;
+
+    var storageKey = "ceksehat-startup-seen";
+    try {
+      if (window.sessionStorage.getItem(storageKey) === "1") {
+        screen.classList.add("is-hidden");
+        return;
+      }
+    } catch (error) {
+      // Continue with the splash screen when storage is unavailable.
+    }
+
+    screen.classList.add("is-active");
+    var finished = false;
+
+    function showReady() {
+      if (finished) return;
+      finished = true;
+      indicator.classList.add("is-success");
+      status.textContent = "Berhasil! CekSehat siap digunakan.";
+      screen.classList.add("is-complete");
+
+      window.setTimeout(function () {
+        screen.classList.add("is-hidden");
+        try {
+          window.sessionStorage.setItem(storageKey, "1");
+        } catch (error) {
+          // The screen can still be dismissed without persistent session storage.
+        }
+      }, prefersReducedMotion ? 250 : 850);
+    }
+
+    // Wait for the page assets to finish loading before showing success.
+    if (document.readyState === "complete") {
+      window.setTimeout(showReady, 650);
+    } else {
+      window.addEventListener("load", function () {
+        window.setTimeout(showReady, 650);
+      }, { once: true });
+    }
+  }
+
   /* ---------------- Toast Notification ---------------- */
   var toastTimer = null;
   function showToast(message, type) {
@@ -867,6 +914,7 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    initStartupScreen();
     initProfilePhoto();
     initSidebarProfileMenu();
     initAboutSidebar();
