@@ -57,21 +57,83 @@
   var toastTimer = null;
   function showToast(message, type) {
     if (!message) return;
+    var kind = ["success", "warn", "error"].indexOf(type) >= 0 ? type : "info";
+    var labels = {
+      success: { icon: "✓", title: "Berhasil" },
+      warn: { icon: "!", title: "Perhatian" },
+      error: { icon: "×", title: "Terjadi kesalahan" },
+      info: { icon: "i", title: "Informasi" }
+    };
     var el = document.getElementById("csToast");
     if (!el) {
       el = document.createElement("div");
       el.id = "csToast";
       el.className = "cs-toast";
-      el.setAttribute("role", "status");
-      el.setAttribute("aria-live", "polite");
+      el.innerHTML =
+        '<span class="cs-toast-icon" aria-hidden="true"></span>' +
+        '<span class="cs-toast-content"><strong class="cs-toast-title"></strong><span class="cs-toast-message"></span></span>' +
+        '<button type="button" class="cs-toast-close" aria-label="Tutup notifikasi">×</button>' +
+        '<span class="cs-toast-progress" aria-hidden="true"></span>';
       document.body.appendChild(el);
+      el.querySelector(".cs-toast-close").addEventListener("click", function () {
+        dismissToast(el);
+      });
+      el.addEventListener("mouseenter", pauseToast);
+      el.addEventListener("mouseleave", resumeToast);
+      el.addEventListener("focusin", pauseToast);
+      el.addEventListener("focusout", resumeToast);
     }
-    el.textContent = message;
-    el.className = "cs-toast is-visible" + (type ? " is-" + type : "");
     if (toastTimer) window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(function () {
-      el.classList.remove("is-visible");
-    }, 3200);
+    el.className = "cs-toast is-visible is-" + kind;
+    el.querySelector(".cs-toast-icon").textContent = labels[kind].icon;
+    el.querySelector(".cs-toast-title").textContent = labels[kind].title;
+    el.querySelector(".cs-toast-message").textContent = String(message);
+    el.setAttribute("role", kind === "warn" || kind === "error" ? "alert" : "status");
+    el.setAttribute("aria-live", kind === "warn" || kind === "error" ? "assertive" : "polite");
+    var progress = el.querySelector(".cs-toast-progress");
+    progress.style.animation = "none";
+    void progress.offsetWidth;
+    progress.style.animation = prefersReducedMotion ? "none" : "csToastProgress 4200ms linear forwards";
+    el.dataset.remaining = "4200";
+    el.dataset.started = String(Date.now());
+    el.dataset.paused = "false";
+    toastTimer = window.setTimeout(function () { dismissToast(el); }, 4200);
+  }
+
+  function dismissToast(el) {
+    if (!el) return;
+    if (toastTimer) window.clearTimeout(toastTimer);
+    toastTimer = null;
+    el.classList.remove("is-visible");
+  }
+
+  function pauseToast() {
+    var el = document.getElementById("csToast");
+    if (!el || !el.classList.contains("is-visible") || el.dataset.paused === "true") return;
+    var elapsed = Date.now() - Number(el.dataset.started || Date.now());
+    var remaining = Math.max(0, Number(el.dataset.remaining || 4200) - elapsed);
+    el.dataset.remaining = String(remaining);
+    el.dataset.paused = "true";
+    if (toastTimer) window.clearTimeout(toastTimer);
+    toastTimer = null;
+    var progress = el.querySelector(".cs-toast-progress");
+    if (progress) progress.style.animationPlayState = "paused";
+  }
+
+  function resumeToast() {
+    var el = document.getElementById("csToast");
+    if (!el || !el.classList.contains("is-visible") || el.dataset.paused !== "true") return;
+    var remaining = Number(el.dataset.remaining || 0);
+    el.dataset.started = String(Date.now());
+    el.dataset.paused = "false";
+    var progress = el.querySelector(".cs-toast-progress");
+    if (progress) {
+      progress.style.animation = "none";
+      void progress.offsetWidth;
+      progress.style.animation = prefersReducedMotion ? "none" : "csToastProgress " + remaining + "ms linear forwards";
+      progress.style.animationPlayState = "running";
+    }
+    toastTimer = window.setTimeout(function () { dismissToast(el); }, remaining);
   }
 
   /* ---------------- Mobile Navigation ---------------- */
