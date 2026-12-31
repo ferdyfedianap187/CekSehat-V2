@@ -78,3 +78,5 @@ def test_structured_answers():
     assert check_evidence({"blood_in_sputum": True}) == ["bleeding"]
     assert check_evidence({"fever": True, "stiff_neck": True}) == ["neuro"]
     assert check_evidence({"fever": True, "stiff_neck": None}) == []
+    assert check_evidence({"chest_pain": True, "breathlessness": True}) == ["chest"]
+    assert check_evidence({"chest_pain": True, "breathlessness": False}) == []

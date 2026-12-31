@@ -137,4 +137,7 @@ def check_evidence(evidence):
         found.append("bleeding")
     if evidence.get("fever") is True and evidence.get("stiff_neck") is True:
         found.append("neuro")
+    # Kombinasi nyeri dada dan sesak napas perlu penilaian medis segera.
+    if evidence.get("chest_pain") is True and evidence.get("breathlessness") is True:
+        found.append("chest")
     return found

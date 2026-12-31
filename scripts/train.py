@@ -24,7 +24,7 @@ from sklearn.tree import DecisionTreeClassifier
 
 from app.diseases import BY_LABEL, LABELS
 from app.followup_questions import next_question
-from app.ml.data import ROOT, TARGET, load_raw, load_unique, to_features
+from app.ml.data import ROOT, TARGET, TEST_CSV, load_raw, load_unique, to_features
 from app.ml.model import EvidenceNB
 from app.predict import META_PATH, MODEL_DIR, MODEL_PATH
 from app.screening_validation import assess
@@ -182,7 +182,23 @@ def main():
     errors = [(matrix[i, j], LABELS[i], LABELS[j]) for i in range(20) for j in range(20) if i != j and matrix[i, j]]
     errors.sort(reverse=True)
 
-    # 3) Model akhir: dilatih ulang pada seluruh pola unik
+    # 3) Evaluasi eksternal: Testing.csv tidak dipakai untuk memilih model/parameter.
+    # Model terpilih dilatih pada seluruh Training.csv, lalu diuji sekali pada Testing.csv.
+    external = load_unique(TEST_CSV)
+    X_ext, y_ext = external[list(IDS)].to_numpy(), external[TARGET].to_numpy()
+    train_patterns = set(map(tuple, X))
+    external_overlap = sum(tuple(row) in train_patterns for row in X_ext)
+    if external_overlap:
+        raise SystemExit(
+            f"Testing.csv memiliki {external_overlap} pola yang sama dengan Training.csv; "
+            "periksa kebocoran data sebelum evaluasi eksternal."
+        )
+    missing_external = set(LABELS) - set(y_ext)
+    if missing_external:
+        raise SystemExit(f"Testing.csv tidak mencakup label: {sorted(missing_external)}")
+    external_eval = evaluate(CANDIDATES[best](), X, y, X_ext, y_ext, SEED, 10)
+
+    # 4) Model akhir tetap dilatih pada seluruh Training.csv; Testing.csv tidak ikut dilatih.
     final = CANDIDATES[best]().fit(X, y)
     MODEL_DIR.mkdir(exist_ok=True)
     joblib.dump(final, MODEL_PATH)
@@ -194,6 +210,10 @@ def main():
         "model_sha256": hashlib.sha256(MODEL_PATH.read_bytes()).hexdigest(),
     }
     META_PATH.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+
+    _, ext_true, ext_pred = external_eval["lengkap"]
+    save_confusion(ext_true, ext_pred, "confusion_matrix_testing_eksternal",
+                   f"Testing.csv independen - {best}")
 
     header = ["Model", "Skenario", "Accuracy", "Precision", "Recall", "F1"]
     cv_rows = [[n, s, *[summary[n][s][k] for k in ("accuracy", "precision", "recall", "f1")]]
@@ -218,6 +238,13 @@ def main():
         "## Holdout", "", *table(ho_rows, header), "",
         "Catatan: DecisionTree/RandomForest menganggap gejala tak diketahui sebagai 0. Itu kelemahan nyata "
         "untuk percakapan bertahap, bukan sekadar pengaturan.", "",
+        "## Evaluasi eksternal (Testing.csv)", "",
+        f"- Pola unik eksternal: {len(external)}; pola identik dengan Training.csv: {external_overlap}.",
+        "- Testing.csv tidak digunakan untuk cross-validation, pemilihan model, atau tuning parameter.",
+        "- Model diuji setelah dipilih dan dilatih pada seluruh Training.csv; hasil ini merupakan evaluasi eksternal terpisah.", "",
+        *table([[s, *[external_eval[s][0][k] for k in ("accuracy", "precision", "recall", "f1")]]
+                for s in SCENARIOS], ["Skenario", "Accuracy", "Precision", "Recall", "F1"]), "",
+        "Gambar: confusion_matrix_testing_eksternal.png.", "",
         "## Simulasi percakapan pada holdout (mulai dari 2 gejala)", "",
         *table([[k, *v.values()] for k, v in sim.items()], ["Kondisi", *next(iter(sim.values())).keys()]), "",
         "Jawaban simulasi diambil persis dari pola dataset, jadi ini batas atas yang optimistis.", "",
@@ -239,7 +266,9 @@ def main():
     (REPORTS / "evaluation.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     (REPORTS / "evaluation.json").write_text(json.dumps(
         {"selected": best, "cv": summary, "dialogue": sim, "out_of_scope": oos,
-         "holdout": {n: {s: v[0] for s, v in r.items()} for n, r in holdout.items()}}, indent=2, default=float),
+         "holdout": {n: {s: v[0] for s, v in r.items()} for n, r in holdout.items()},
+         "external_testing": {"patterns": len(external), "overlap_with_training": external_overlap,
+                              "metrics": {s: v[0] for s, v in external_eval.items()}}}, indent=2, default=float),
         encoding="utf-8")
     print("\n".join(lines))
 

@@ -62,6 +62,21 @@
 
 Catatan: DecisionTree/RandomForest menganggap gejala tak diketahui sebagai 0. Itu kelemahan nyata untuk percakapan bertahap, bukan sekadar pengaturan.
 
+## Evaluasi eksternal (Testing.csv)
+
+- Pola unik eksternal: 60; pola identik dengan Training.csv: 0.
+- Testing.csv tidak digunakan untuk cross-validation, pemilihan model, atau tuning parameter.
+- Model diuji setelah dipilih dan dilatih pada seluruh Training.csv; hasil ini merupakan evaluasi eksternal terpisah.
+
+| Skenario | Accuracy | Precision | Recall | F1 |
+|---|---|---|---|---|
+| lengkap | 1.000 | 1.000 | 1.000 | 1.000 |
+| 5 gejala | 0.953 | 0.961 | 0.953 | 0.952 |
+| 4 gejala | 0.942 | 0.956 | 0.942 | 0.941 |
+| 3 gejala | 0.865 | 0.888 | 0.865 | 0.861 |
+
+Gambar: confusion_matrix_testing_eksternal.png.
+
 ## Simulasi percakapan pada holdout (mulai dari 2 gejala)
 
 | Kondisi | kasus | rata_pertanyaan | cakupan_hasil | top1_semua | top3_semua | top1_saat_ditampilkan | salah_saat_ditampilkan |
