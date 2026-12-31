@@ -549,6 +549,31 @@
       scrollToBottom();
     }
 
+    // Animate only the newest plain-text bot reply after the server has
+    // completed screening. This is presentation-only; it never delays the API.
+    function animateLatestBotMessage() {
+      if (prefersReducedMotion || !messagesEl) return;
+      var rows = messagesEl.querySelectorAll(".chat-row.is-bot:not(.is-typing)");
+      if (!rows.length) return;
+      var lastRow = rows[rows.length - 1];
+      var textEl = lastRow.querySelector(".chat-text");
+      if (!textEl) return;
+      var fullText = textEl.textContent || "";
+      if (fullText.length < 2 || fullText.length > 700) return;
+      textEl.textContent = "";
+      var index = 0;
+      var step = function () {
+        index = Math.min(index + 3, fullText.length);
+        textEl.textContent = fullText.slice(0, index);
+        if (index < fullText.length) {
+          window.setTimeout(step, 12);
+        } else {
+          scrollToBottom();
+        }
+      };
+      step();
+    }
+
     function appendTyping(userPreview) {
       if (!messagesEl) return;
       if (userPreview) {
@@ -561,6 +586,8 @@
       avatar.setAttribute("aria-hidden", "true");
       var bubble = el("div", "chat-msg-bot");
       var dots = el("div", "chat-typing");
+      dots.setAttribute("role", "status");
+      dots.setAttribute("aria-label", "CekSehat sedang mengetik");
       dots.appendChild(document.createElement("span"));
       dots.appendChild(document.createElement("span"));
       dots.appendChild(document.createElement("span"));
@@ -576,6 +603,12 @@
       if (sendBtn) {
         sendBtn.disabled = state;
         sendBtn.textContent = state ? "..." : "Kirim";
+      }
+      if (messagesEl) {
+        messagesEl.querySelectorAll(".quick-reply[data-answer]").forEach(function (button) {
+          button.disabled = state;
+          button.setAttribute("aria-disabled", state ? "true" : "false");
+        });
       }
     }
 
@@ -627,6 +660,7 @@
             return;
           }
           renderMessages(resp.data.messages || [], resp.data.stage);
+          animateLatestBotMessage();
           loadHistory();
         })
         .catch(function () {
