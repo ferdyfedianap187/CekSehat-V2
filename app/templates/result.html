@@ -179,10 +179,6 @@
     </aside>
 
     <div class="result-actions">
-        <form class="restart-form" action="{{ url_for('main.ulang') }}" method="POST">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="button" type="submit">Hapus data dan skrining ulang <span aria-hidden="true">→</span></button>
-        </form>
         <a class="button button-quiet" href="{{ url_for('main.home') }}">Kembali ke beranda</a>
         <button type="button" class="button button-quiet print-button" data-print>Cetak hasil</button>
     </div>
