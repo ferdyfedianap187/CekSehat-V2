@@ -13,3 +13,5 @@ venv/
 # Cache pengujian dan eksperimen
 .pytest_cache/
 models/eksperimen_*
+# Local instance data
+instance/
