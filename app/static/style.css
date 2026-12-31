@@ -4100,3 +4100,49 @@ textarea:focus {
 .chat-emergency-box button {
   display: none !important;
 }
+
+
+/* Chat interaction polish */
+.chat-row {
+  will-change: opacity, transform;
+}
+
+.chat-msg-bot,
+.chat-msg-user {
+  transition: box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.quick-reply {
+  transform: translateY(0);
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease,
+    transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+}
+
+.quick-reply:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.quick-reply:focus-visible {
+  outline: 3px solid rgba(12, 107, 88, 0.22);
+  outline-offset: 2px;
+}
+
+.quick-reply:disabled {
+  cursor: wait;
+  opacity: 0.62;
+  transform: none;
+}
+
+.chat-typing {
+  min-width: 48px;
+}
+
+.cs-messages-wrap {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-messages-wrap {
+    scroll-behavior: auto;
+  }
+}
