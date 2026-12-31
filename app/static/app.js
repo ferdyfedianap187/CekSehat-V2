@@ -474,7 +474,7 @@
             el(
               "strong",
               null,
-              "Tanda bahaya terdeteksi — segera cari pertolongan medis atau menuju IGD terdekat."
+              "Perhatian: ada tanda bahaya. Hentikan skrining dan cari bantuan medis segera."
             )
           );
           var ul = document.createElement("ul");
@@ -483,7 +483,7 @@
           });
           eBox.appendChild(ul);
           if (msg.emergency.jiwa) {
-            var jiwaP = el("p", null, "Segera cari pendampingan dari orang yang kamu percaya dan jangan hadapi situasi ini sendirian.");
+            var jiwaP = el("p", null, "Jangan hadapi ini sendirian. Minta orang yang kamu percaya menemanimu sekarang dan jauhkan benda atau obat yang bisa digunakan untuk menyakiti diri. Jika kamu merasa tidak aman, minta pendamping membawamu ke IGD terdekat.");
             eBox.appendChild(jiwaP);
           }
           bubble.appendChild(eBox);
