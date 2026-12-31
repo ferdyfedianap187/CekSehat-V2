@@ -913,6 +913,44 @@
     });
   }
 
+  /* ---------------- Interactive Screening Result ---------------- */
+  function initResultInteractions() {
+    var result = document.querySelector(".result-shell");
+    if (!result) return;
+
+    result.querySelectorAll("[data-result-target]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var target = document.getElementById(button.getAttribute("data-result-target"));
+        if (!target) return;
+        target.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "center" });
+        target.classList.remove("is-highlighted");
+        void target.offsetWidth;
+        target.classList.add("is-highlighted");
+        window.setTimeout(function () { target.classList.remove("is-highlighted"); }, 1300);
+      });
+    });
+
+    result.querySelectorAll(".alternative-card").forEach(function (card, index) {
+      var summary = card.querySelector("p");
+      if (!summary) return;
+      var toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "alternative-toggle";
+      toggle.textContent = "Lihat ringkasan";
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.setAttribute("aria-controls", "alternativeSummary" + index);
+      summary.id = "alternativeSummary" + index;
+      summary.hidden = true;
+      card.appendChild(toggle);
+      toggle.addEventListener("click", function () {
+        var expanded = toggle.getAttribute("aria-expanded") === "true";
+        toggle.setAttribute("aria-expanded", expanded ? "false" : "true");
+        summary.hidden = expanded;
+        toggle.textContent = expanded ? "Lihat ringkasan" : "Tutup ringkasan";
+      });
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     initStartupScreen();
     initProfilePhoto();
@@ -926,6 +964,7 @@
     initFollowupQuestion();
     initFormLoading();
     initPrintButton();
+    initResultInteractions();
     initScrollReveal();
   });
 })();
